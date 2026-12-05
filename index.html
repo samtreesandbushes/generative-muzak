@@ -73,6 +73,7 @@
   .singnote { font-size:13px; color:var(--dim); margin:8px 0 4px; line-height:1.45; }
   #myletters button { min-width:38px; font-weight:700; }
   #myletters button.done { border-color:var(--acc); color:var(--acc); }
+  #recphrase.rec { background:#dc2626; border-color:#dc2626; color:#fff; }
   #myletters button.rec { background:#dc2626; border-color:#dc2626; color:#fff; }
   #singshow { font-size:28px; font-weight:700; letter-spacing:.2em; min-height:1.3em; color:var(--ink); }
   #singshow span.on { color:var(--acc); }
@@ -110,7 +111,7 @@
     <h1>Beef Cafe Generator</h1>
     <div class="views">
       <button id="exportbtn" class="exportbtn">⬇ Export WAV / album</button>
-      <span class="ver">v7 · <a href="v6.html" style="color:var(--acc)">v6</a> · <a href="v5.html" style="color:var(--acc)">v5</a> · <a href="v4.html" style="color:var(--acc)">v4</a> · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
+      <span class="ver">v8 · <a href="v7.html" style="color:var(--acc)">v7</a> · <a href="v6.html" style="color:var(--acc)">v6</a> · <a href="v5.html" style="color:var(--acc)">v5</a> · <a href="v4.html" style="color:var(--acc)">v4</a> · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
       <label>Colour <select id="palette">
         <option value="lounge">Lounge</option><option value="lounge-pink">Lounge pink</option>
         <option value="pool">Pool</option><option value="mono">Mono</option></select></label>
@@ -151,9 +152,10 @@
     <div id="singshow" aria-live="polite"></div>
     <div class="singnote"><b style="color:var(--ink)">Sing with your own voice.</b> Press each letter and say its name ("ay", "bee", "see"…). The page tunes each one to its note. Then pick <b>my voice</b> as the voice.</div>
     <div class="singrow" id="myletters"></div>
-    <div class="singnote" style="margin-top:12px"><b style="color:var(--ink)">Say it in a human voice.</b> Pick one of the voices that come with your browser:</div>
-    <div class="singrow"> <label>Browser voice <select id="ttsvoice"></select></label> <label>Pitch <input id="ttspitch" type="range" min="0" max="2" step="0.1" value="1"></label> <label>Speed <input id="ttsrate" type="range" min="0.5" max="1.5" step="0.05" value="0.9"></label></div>
-    <div class="singnote" style="font-size:12px">Browser voices speak the words naturally but not on the notes, and they can't be recorded or exported: that's a browser limit. The sung voices and your own voice can.</div>
+    <div class="singnote" style="margin-top:12px"><b style="color:var(--ink)">Say it in a human voice.</b> Choose <b>My voice</b> and record yourself saying the phrase once, or pick one of the voices that come with your browser:</div>
+    <div class="singrow"> <label>Voice <select id="ttsvoice"></select></label> <button id="recphrase" title="Record yourself saying the phrase in the box">🎙 Record this phrase</button> <button id="phrasetotrack" title="Use your recording of this phrase as the voice sample in the track">Use in the track</button> <label>Pitch <input id="ttspitch" type="range" min="0" max="2" step="0.1" value="1"></label> <label>Speed <input id="ttsrate" type="range" min="0.5" max="1.5" step="0.05" value="0.9"></label></div>
+    <div class="singnote" id="phrasestat" style="font-size:12px"></div>
+    <div class="singnote" style="font-size:12px">Your recordings stay in this browser and can go into the track and into exports. Browser voices speak naturally but not on the notes, and browsers don't let a page record or export them.</div>
     <div class="singnote">Choosing a word only fills it in: press <b>Sing it</b> or <b>Say it</b> to hear it. Only the letters A to G are notes, so each one is sung as its own name at its own pitch: B is sung "bee" on the note B. Spaces are rests. Add <b>sing("beef cafe")</b> to the code to loop it in the track.</div>
   </div>
   <div class="voiceopts">
@@ -679,16 +681,75 @@ function singMine(ch, t, dur, level, dest){
     const go = () => { if(!ctx) setup(); restore(); }; ["click","keydown"].forEach(ev => document.addEventListener(ev, function once(){ document.removeEventListener(ev, once, true); go(); }, { capture:true, once:true })); }
 })();
 
+
+/* ---------- my voice: recorded phrases ---------- */
+const PHR = {};   // phrase -> AudioBuffer
+const phraseKey = () => $("singtext").value.trim().toLowerCase().replace(/\s+/g, " ");
+function phraseStatus(){
+  const k = phraseKey(), have = PHR[k] || load("gm-phrase-" + k);
+  const all = []; try { for(let i=0;i<localStorage.length;i++){ const n = localStorage.key(i); if(n.startsWith("gm-phrase-")) all.push(n.slice(10).toUpperCase()); } } catch(e){}
+  $("phrasestat").innerHTML = (have ? "✓ You've recorded <b>" + k.toUpperCase() + "</b>." : "No recording of <b>" + (k.toUpperCase() || "…") + "</b> yet: press Record this phrase and say it.") +
+    (all.length ? " Recorded so far: " + all.join(", ") + "." : "");
+}
+async function getPhrase(k){
+  if(PHR[k]) return PHR[k];
+  const d = load("gm-phrase-" + k); if(!d) return null;
+  if(!ctx) setup();
+  const buf = await ctx.decodeAudioData(await (await fetch(d)).arrayBuffer()); PHR[k] = buf; return buf;
+}
+async function recPhrase(){
+  const k = phraseKey(); if(!k) return;
+  if(!ctx) setup(); await ctx.resume();
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch(e){ $("phrasestat").textContent = "Microphone not available: " + e.message; return; }
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096,1,1), sink = ctx.createGain(), chunks = [];
+  sink.gain.value = 0; proc.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  const secs = Math.min(6, 1.2 + k.length * .18), btn = $("recphrase");
+  btn.classList.add("rec"); btn.disabled = true;
+  const t0 = performance.now(), tick = setInterval(() => btn.textContent = "● Say \"" + k.toUpperCase() + "\" " + Math.max(0, secs - (performance.now()-t0)/1000).toFixed(1) + " s", 100);
+  await new Promise(r => setTimeout(r, secs*1000));
+  clearInterval(tick); src.disconnect(); proc.disconnect(); stream.getTracks().forEach(t => t.stop());
+  btn.classList.remove("rec"); btn.disabled = false; btn.textContent = "🎙 Record this phrase";
+  const n = chunks.reduce((a,c)=>a+c.length,0), all = new Float32Array(n); let o = 0; for(const c of chunks){ all.set(c,o); o += c.length; }
+  const data = trim(all, ctx.sampleRate), half = new Float32Array(Math.floor(data.length/2)); for(let i=0;i<half.length;i++) half[i] = (data[2*i] + data[2*i+1]) / 2;
+  const sr2 = ctx.sampleRate/2, buf = ctx.createBuffer(1, half.length, sr2); buf.copyToChannel(half, 0); PHR[k] = buf;
+  const { blob } = encodeWAV([half],[half],sr2), fr = new FileReader();
+  fr.onload = () => { try { localStorage.setItem("gm-phrase-" + k, fr.result); } catch(e){ $("phrasestat").textContent = "Recorded, but the browser is out of room to save it for next time."; return; } phraseStatus(); };
+  fr.readAsDataURL(blob);
+  $("ttsvoice").value = "__mine"; playPhrase(buf); phraseStatus();
+}
+function playPhrase(buf){ const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; g.gain.value = .95; s.connect(g); g.connect(singBus); ctx.resume(); s.start(ctx.currentTime + .03); }
+async function sayMine(){
+  const k = phraseKey(), buf = await getPhrase(k);
+  if(!buf){ $("phrasestat").innerHTML = "No recording of <b>" + k.toUpperCase() + "</b> yet: press <b>🎙 Record this phrase</b> and say it."; return; }
+  playPhrase(buf);
+}
+async function phraseToTrack(){
+  const k = phraseKey(), buf = await getPhrase(k);
+  if(!buf){ $("phrasestat").innerHTML = "Record <b>" + k.toUpperCase() + "</b> first."; return; }
+  setVoice(buf.getChannelData(0).slice(), buf.sampleRate, "Your phrase “" + k.toUpperCase() + "”");
+  if(!(S.voice > 0)) writeLine("voice", 0.25); run();
+  $("phrasetotrack").textContent = "✓ In the track"; setTimeout(() => $("phrasetotrack").textContent = "Use in the track", 1800);
+}
+$("recphrase").onclick = recPhrase;
+$("phrasetotrack").onclick = phraseToTrack;
+$("singtext").addEventListener("input", phraseStatus);
+$("wordlist").addEventListener("change", phraseStatus);
+$("randphrase").addEventListener("click", () => setTimeout(phraseStatus, 0));
+phraseStatus();
+
 /* ---------- browser speech voices ---------- */
 function fillTTS(){
   const sel = $("ttsvoice"), vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
-  if(!vs.length){ if(!sel.options.length) sel.append(new Option("(no browser voices)", "")); return; }
-  const cur = sel.value; sel.innerHTML = "";
+  if(!vs.length){ if(!sel.options.length) sel.append(new Option("My voice (recorded)", "__mine")); return; }
+  const cur = sel.value; sel.innerHTML = ""; sel.append(new Option("My voice (recorded)", "__mine"));
   vs.filter(v => /^en/i.test(v.lang)).concat(vs.filter(v => !/^en/i.test(v.lang))).forEach(v => sel.append(new Option(v.name + " (" + v.lang + ")", v.name)));
-  if(cur) sel.value = cur;
+  sel.value = cur || "__mine";
 }
+if(!window.speechSynthesis) fillTTS();
 if(window.speechSynthesis){ fillTTS(); speechSynthesis.onvoiceschanged = fillTTS; }
 function sayTTS(){
+  if($("ttsvoice").value === "__mine"){ if(!ctx) setup(); sayMine(); return; }
   if(!window.speechSynthesis){ $("singshow").textContent = "This browser has no speech voices"; return; }
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance($("singtext").value), v = speechSynthesis.getVoices().find(v => v.name === $("ttsvoice").value);
