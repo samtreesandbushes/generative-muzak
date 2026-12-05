@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative Muzak</title>
+<style>
+  :root { --bg:#f4efe4; --ink:#1d1b18; --dim:#6b655b; --acc:#c2410c; --panel:#fffaf0; --line:#d9d0bf; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#141311; --ink:#ece6da; --dim:#9a9283; --acc:#fb923c; --panel:#1d1b18; --line:#37332c; } }
+  :root[data-theme="dark"] { --bg:#141311; --ink:#ece6da; --dim:#9a9283; --acc:#fb923c; --panel:#1d1b18; --line:#37332c; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.5 ui-monospace, Menlo, Consolas, monospace; }
+  main { max-width: 960px; margin: 0 auto; padding: 20px 16px 40px; }
+  h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: .02em; }
+  p.sub { margin: 0 0 16px; color: var(--dim); }
+  textarea { width:100%; min-height: 300px; background:var(--panel); color:var(--ink); border:1px solid var(--line);
+    border-radius:6px; padding:12px; font:inherit; resize:vertical; tab-size:2; }
+  .bar { display:flex; gap:8px; flex-wrap:wrap; margin:10px 0; align-items:center; }
+  button { font:inherit; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  button.go { background:var(--acc); border-color:var(--acc); color:#fff; }
+  #status { color:var(--dim); }
+  #err { color:var(--acc); white-space:pre-wrap; min-height:1.5em; }
+  canvas { width:100%; height:90px; display:block; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+  details { margin-top:16px; color:var(--dim); }
+  details code { color:var(--ink); }
+  table { border-collapse: collapse; } td { padding: 2px 12px 2px 0; vertical-align: top; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Generative Muzak</h1>
+  <p class="sub">Lounge muzak versus noise. Edit the code, press <b>Ctrl/Cmd + Enter</b> to update it while it plays.</p>
+  <textarea id="code" spellcheck="false">// the lounge
+bpm(96)
+chords("Fmaj7 Em7 Dm7 G7  Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9")
+bass("bossa")      // "bossa", "walk" or "off"
+vibes(0.8)         // melody density, 0 to 1
+shaker(1)
+
+// the noise
+noise(0)           // noise layer level, 0 to 1
+splice(0)          // chance each beat is cut to a noise burst
+crush(0)           // bitcrush the muzak, 0 to 1
+sweep(0.3)         // speed of the noise filter sweep</textarea>
+  <div class="bar">
+    <button class="go" id="play">▶ Play / update</button>
+    <button id="stop">■ Stop</button>
+    <button data-p="lounge">lounge</button>
+    <button data-p="overlay">overlay</button>
+    <button data-p="spliced">spliced</button>
+    <button data-p="wreck">wreck</button>
+    <span id="status">stopped</span>
+  </div>
+  <div id="err"></div>
+  <canvas id="scope" width="1800" height="180"></canvas>
+  <details>
+    <summary>Functions</summary>
+    <table>
+      <tr><td><code>bpm(n)</code></td><td>tempo</td></tr>
+      <tr><td><code>chords("…")</code></td><td>one chord per bar: roots C–B with # or b, then maj7, m7, 7, 9, m9, 6 or nothing</td></tr>
+      <tr><td><code>bass("bossa"|"walk"|"off")</code></td><td>bass pattern</td></tr>
+      <tr><td><code>vibes(0–1)</code></td><td>vibraphone melody density</td></tr>
+      <tr><td><code>shaker(0–1)</code></td><td>shaker level</td></tr>
+      <tr><td><code>noise(0–1)</code></td><td>level of the filtered noise layer</td></tr>
+      <tr><td><code>splice(0–1)</code></td><td>chance that each beat of muzak is replaced by a noise burst</td></tr>
+      <tr><td><code>crush(0–1)</code></td><td>bitcrush and sample-rate reduction on the muzak</td></tr>
+      <tr><td><code>sweep(0–2)</code></td><td>speed of the noise filter sweep</td></tr>
+      <tr><td><code>seed(n)</code></td><td>reshuffle the melody</td></tr>
+    </table>
+    <p>The code is plain JavaScript, so loops and <code>Math.random()</code> work too.</p>
+  </details>
+</main>
+<script>
+const PRESETS = {
+  lounge: `bpm(96)\nchords("Fmaj7 Em7 Dm7 G7  Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9")\nbass("bossa")\nvibes(0.8)\nshaker(1)\nnoise(0)\nsplice(0)\ncrush(0)\nsweep(0.3)`,
+  overlay: `bpm(96)\nchords("Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9")\nbass("bossa")\nvibes(0.8)\nshaker(1)\nnoise(0.45)\nsplice(0)\ncrush(0)\nsweep(0.8)`,
+  spliced: `bpm(104)\nchords("Dm9 G7 Cmaj7 A7")\nbass("walk")\nvibes(0.6)\nshaker(0.8)\nnoise(0.1)\nsplice(0.35)\ncrush(0.2)\nsweep(1.5)`,
+  wreck: `bpm(88)\nchords("Ebmaj7 Dm7 Cm7 F9")\nbass("bossa")\nvibes(1)\nshaker(0.5)\nnoise(0.8)\nsplice(0.6)\ncrush(0.85)\nsweep(2)`
+};
+const S = { bpm:96, chords:[], bass:"bossa", vibes:.8, shaker:1, noise:0, splice:0, crush:0, sweep:.3, seed:1 };
+const NOTE = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const QUAL = { maj7:[0,4,7,11], m7:[0,3,7,10], "7":[0,4,7,10], "9":[0,4,10,14], m9:[0,3,10,14], "6":[0,4,7,9], "":[0,4,7], m:[0,3,7] };
+function parseChord(c){
+  const m = c.match(/^([A-G])([#b]?)(.*)$/); if(!m) throw new Error("can't read chord "+c);
+  const root = NOTE[m[1]] + (m[2]==="#"?1:m[2]==="b"?-1:0);
+  const q = QUAL[m[3]]; if(!q) throw new Error("unknown chord type "+m[3]+" in "+c);
+  return { root, notes:q };
+}
+const api = {
+  bpm:n=>S.bpm=Math.max(30,Math.min(240,n)),
+  chords:s=>S.chords=s.trim().split(/\s+/).map(parseChord),
+  bass:s=>S.bass=s, vibes:n=>S.vibes=n, shaker:n=>S.shaker=n,
+  noise:n=>S.noise=n, splice:n=>S.splice=n, crush:n=>S.crush=n, sweep:n=>S.sweep=n, seed:n=>S.seed=n
+};
+
+let ctx, master, music, crusher, noiseGain, noiseFilter, analyser, noiseBuf, timer, nextT, step = 0;
+function rnd(){ S.seed = (S.seed*16807) % 2147483647; return (S.seed-1)/2147483646; }
+const mtof = n => 440*Math.pow(2,(n-69)/12);
+
+function crushCurve(a){
+  const n=4096, c=new Float32Array(n), steps = Math.pow(2, 12 - a*10);
+  for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i] = a<0.01 ? x : Math.round(x*steps)/steps; }
+  return c;
+}
+function setup(){
+  ctx = new (window.AudioContext||window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = 0.8;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+  const comp = ctx.createDynamicsCompressor();
+  master.connect(comp); comp.connect(analyser); analyser.connect(ctx.destination);
+  music = ctx.createGain(); crusher = ctx.createWaveShaper();
+  const echo = ctx.createDelay(); echo.delayTime.value = .23; const fb = ctx.createGain(); fb.gain.value = .25;
+  music.connect(crusher); crusher.connect(master); crusher.connect(echo); echo.connect(fb); fb.connect(master);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  noiseFilter = ctx.createBiquadFilter(); noiseFilter.type="bandpass"; noiseFilter.Q.value=4;
+  const dist = ctx.createWaveShaper(); const dc=new Float32Array(1024); for(let i=0;i<1024;i++){const x=i/511.5-1; dc[i]=Math.tanh(5*x);} dist.curve=dc;
+  noiseGain = ctx.createGain(); noiseGain.gain.value = 0;
+  src.connect(noiseFilter); noiseFilter.connect(dist); dist.connect(noiseGain); noiseGain.connect(master); src.start();
+  draw();
+}
+function env(node, t, a, d){ node.gain.setValueAtTime(0.0001,t); node.gain.exponentialRampToValueAtTime(a,t+.01); node.gain.exponentialRampToValueAtTime(0.0001,t+d); }
+function ep(f,t,d,a){ // FM electric piano
+  const c=ctx.createOscillator(), m=ctx.createOscillator(), mg=ctx.createGain(), g=ctx.createGain();
+  c.frequency.value=f; m.frequency.value=f; mg.gain.setValueAtTime(f*1.2,t); mg.gain.exponentialRampToValueAtTime(1,t+d);
+  m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(music); env(g,t,a,d); c.start(t); m.start(t); c.stop(t+d+.05); m.stop(t+d+.05);
+}
+function sine(f,t,d,a,dest,trem){
+  const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=f; o.connect(g); g.connect(dest||music); env(g,t,a,d);
+  if(trem){ const l=ctx.createOscillator(), lg=ctx.createGain(); l.frequency.value=5.5; lg.gain.value=a*.3; l.connect(lg); lg.connect(g.gain); l.start(t); l.stop(t+d); }
+  o.start(t); o.stop(t+d+.05);
+}
+function hit(t,d,a,dest,freq){
+  const s=ctx.createBufferSource(); s.buffer=noiseBuf; const g=ctx.createGain(), f=ctx.createBiquadFilter();
+  f.type="highpass"; f.frequency.value=freq||6000; s.connect(f); f.connect(g); g.connect(dest||music); env(g,t,a,d);
+  s.start(t, Math.random()); s.stop(t+d+.05);
+}
+const MEL=[12,14,16,12,11,12,14,7,9,12,9,5,7,11,14,17];
+function schedule(){
+  const beat = 60/S.bpm, eighth = beat/2;
+  while(nextT < ctx.currentTime + .15){
+    const t = nextT, e = step % 8, bar = Math.floor(step/8), ch = S.chords.length ? S.chords[bar % S.chords.length] : {root:5,notes:[0,4,7,11]};
+    const root = 48 + ch.root;
+    // splice: on each beat, maybe cut the muzak for a noise burst
+    if(e % 2 === 0){
+      if(rnd() < S.splice){ music.gain.setValueAtTime(0.0001,t); music.gain.setValueAtTime(1,t+beat*.98); hit(t,beat*.9,.9,master,200+rnd()*3000); }
+      else music.gain.setValueAtTime(1,t);
+    }
+    if(S.bass==="bossa" && [0,3,4,7].includes(e)) sine(mtof(root-12 + ([3,7].includes(e)?7:0)), t, beat*1.2, .45);
+    if(S.bass==="walk" && e%2===0) sine(mtof(root-12 + [0,4,7,9][e/2]), t, beat*.9, .45);
+    if([1,3,5,7].includes(e)) ch.notes.forEach(n=>ep(mtof(root+12+n), t, beat*1.4, .06));
+    if(e%2===0 && rnd()<S.vibes) sine(mtof(60 + ch.root%12 + MEL[(step/2|0) % MEL.length]), t + (e%4?eighth:0), beat*1.5, .14, music, true);
+    if(S.shaker>0) hit(t, .05, (e%2?.06:.035)*S.shaker);
+    // noise layer and sweep
+    noiseGain.gain.setTargetAtTime(S.noise*.5, t, .05);
+    noiseFilter.frequency.setTargetAtTime(300 + 4000*(.5+.5*Math.sin(t*S.sweep*2)), t, .1);
+    nextT += eighth; step++;
+  }
+}
+function run(){
+  const err = document.getElementById("err"); err.textContent = "";
+  try { new Function(...Object.keys(api), document.getElementById("code").value)(...Object.values(api)); }
+  catch(x){ err.textContent = "⚠ " + x.message; return; }
+  if(!ctx) setup();
+  ctx.resume();
+  crusher.curve = crushCurve(S.crush);
+  if(!timer){ nextT = ctx.currentTime + .05; step = 0; timer = setInterval(schedule, 25); }
+  document.getElementById("status").textContent = "playing at " + S.bpm + " bpm";
+}
+function stop(){ clearInterval(timer); timer=null; if(ctx) ctx.suspend(); document.getElementById("status").textContent="stopped"; }
+function draw(){
+  const cv=document.getElementById("scope"), g=cv.getContext("2d"), buf=new Uint8Array(analyser.fftSize);
+  const col = getComputedStyle(document.documentElement).getPropertyValue("--acc");
+  (function loop(){ analyser.getByteTimeDomainData(buf); g.clearRect(0,0,cv.width,cv.height); g.strokeStyle=col; g.lineWidth=3; g.beginPath();
+    for(let i=0;i<buf.length;i++){ const x=i/buf.length*cv.width, y=buf[i]/255*cv.height; i?g.lineTo(x,y):g.moveTo(x,y); } g.stroke(); requestAnimationFrame(loop); })();
+}
+document.getElementById("play").onclick = run;
+document.getElementById("stop").onclick = stop;
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{ document.getElementById("code").value = PRESETS[b.dataset.p]; run(); });
+document.getElementById("code").addEventListener("keydown", e=>{
+  if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); run(); }
+  if(e.key==="Tab"){ e.preventDefault(); const t=e.target, s=t.selectionStart; t.value=t.value.slice(0,s)+"  "+t.value.slice(t.selectionEnd); t.selectionStart=t.selectionEnd=s+2; }
+});
+</script>
+</body>
+</html>

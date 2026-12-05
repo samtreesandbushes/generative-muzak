@@ -1,0 +1,51 @@
+# Generative Muzak
+
+Lounge muzak synthesised from scratch in code, and set against generated noise: overlaid, spliced, swallowed and bitcrushed.
+
+**Play it live:** [samtreesandbushes.github.io/generative-muzak](https://samtreesandbushes.github.io/generative-muzak/)
+
+## Live coding
+
+`index.html` is a small live-coding page that runs in the browser with the Web Audio API. Edit the code and press **Ctrl/Cmd + Enter** to update the music while it plays.
+
+```js
+bpm(96)
+chords("Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9")
+bass("bossa")      // "bossa", "walk" or "off"
+vibes(0.8)         // melody density
+shaker(1)
+noise(0.45)        // noise layer level
+splice(0.35)       // chance each beat is cut to a noise burst
+crush(0.2)         // bitcrush the muzak
+sweep(1.5)         // speed of the noise filter sweep
+```
+
+There are four presets: lounge, overlay, spliced and wreck.
+
+## Example mixes
+
+Rendered with `examples.py`:
+
+| File | What happens |
+|---|---|
+| [`01-muzak.mp3`](examples/01-muzak.mp3) | The muzak on its own: FM electric piano chords, bossa bass, vibraphone and shaker |
+| [`02-overlay.mp3`](examples/02-overlay.mp3) | Harsh noise laid over the top |
+| [`03-spliced.mp3`](examples/03-spliced.mp3) | Muzak and noise alternate in bars, then half bars, quarters and eighths |
+| [`04-swallowed.mp3`](examples/04-swallowed.mp3) | The noise slowly swallows the muzak |
+| [`05-bursts.mp3`](examples/05-bursts.mp3) | Noise bursts on the beat grid, ducking the muzak |
+| [`06-crushed.mp3`](examples/06-crushed.mp3) | The muzak bitcrushed a little more every two bars |
+
+## Files
+
+- `muzak.py`: the muzak generator (numpy)
+- `noise.py`: noise generators: harsh filtered and ring-modulated noise, gated bursts, bitcrushing
+- `examples.py`: renders the example mixes to `examples/` (needs numpy and ffmpeg)
+- `index.html`: the live-coding page
+
+```
+python3 examples.py
+```
+
+## Licence
+
+MIT, Sam.T.Rees. All the sounds are synthesised in code, with no samples.
