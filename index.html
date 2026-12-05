@@ -184,7 +184,7 @@
       <label><input id="nomusic" type="checkbox"> Voice only (muzak and noise off)</label>
     </div>
     <div id="singshow" aria-live="polite"></div>
-    <div class="singnote"><b style="color:var(--ink)">Sing with your own voice.</b> Press each letter and say its name ("ay", "bee", "see"…). The page tunes each one to its note. Then pick <b>my voice</b> as the voice.</div>
+    <div class="singnote"><b style="color:var(--ink)">Sing with your own voice.</b> Press each letter and say its name ("ay", "bee", "see"…). The page tunes each one to its note. <b>My voice</b> is the default: any letter you haven't recorded yet is sung by the tenor until you do.</div>
     <div class="singrow" id="myletters"></div>
     <div class="singnote" style="margin-top:12px"><b style="color:var(--ink)">Say it in a human voice.</b> Choose <b>My voice</b> and record yourself saying the phrase once, or pick one of the voices that come with your browser:</div>
     <div class="singrow"> <label>Voice <select id="ttsvoice"></select></label> <button id="recphrase" title="Record yourself saying the phrase in the box">🎙 Record this phrase</button> <button id="phrasetotrack" title="Use your recording of this phrase as the voice sample in the track">Use in the track</button> <label>Pitch <input id="ttspitch" type="range" min="0" max="2" step="0.1" value="1"></label> <label>Speed <input id="ttsrate" type="range" min="0.5" max="1.5" step="0.05" value="0.9"></label></div>
@@ -272,8 +272,8 @@ const PRESETS = [
    `bpm(96)\nchords("Dm9 G7 Cmaj7 A7")\nbass("bossa")\nvibes(0.9)\nshaker(1)\nnoise(0)\nsplice(0)\ncrush(0)\nsweep(2)\nalternate(0.0625)`],
   ["hello lounge", "The lounge, with your voice sample dropped in now and then. Record or load a sample first.",
    `bpm(96)\nchords("Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9")\nbass("bossa")\nvibes(0.6)\nshaker(1)\nnoise(0)\nsplice(0)\ncrush(0)\nsweep(0.3)\nvoice(0.15)`],
-  ["beef cafe", "The singer spelling BEEF CAFE in note names over the lounge.",
-   `bpm(96)\nchords("Fmaj7 Em7 Dm7 G7")\nbass("bossa")\nvibes(0.3)\nshaker(1)\nnoise(0)\nsplice(0)\ncrush(0)\nsweep(0.3)\nsing("beef cafe")\nsingvoice("tenor")\nsingrate(1)`],
+  ["beef cafe", "Your voice spelling BEEF CAFE in note names over the lounge (tenor fills in letters you haven't recorded).",
+   `bpm(96)\nchords("Fmaj7 Em7 Dm7 G7")\nbass("bossa")\nvibes(0.3)\nshaker(1)\nnoise(0)\nsplice(0)\ncrush(0)\nsweep(0.3)\nsing("beef cafe")\nsingvoice("my voice")\nsingrate(1)`],
   ["babe face choir", "BABE FACE sung by a small choir, with no music.",
    `bpm(84)\nmuzak(0)\nnoiseon(0)\nsing("babe face")\nsingvoice("choir")\nsingrate(1)`],
   ["stutter", "Beats of muzak randomly swapped for bursts of noise.",
@@ -281,7 +281,7 @@ const PRESETS = [
   ["wreck", "Everything at once: loud noise, heavy cuts and a crushed tune.",
    `bpm(88)\nchords("Ebmaj7 Dm7 Cm7 F9")\nbass("bossa")\nvibes(1)\nshaker(0.5)\nnoise(0.8)\nsplice(0.6)\ncrush(0.85)\nsweep(2)`]
 ];
-const S = { bpm:96, chords:[], bass:"bossa", vibes:.8, shaker:1, noise:0, splice:0, crush:0, sweep:.3, seed:1, alternate:0, voice:0, sing:"", singvoice:"tenor", singrate:1, singlevel:.8, muzak:1, noiseon:1 };
+const S = { bpm:96, chords:[], bass:"bossa", vibes:.8, shaker:1, noise:0, splice:0, crush:0, sweep:.3, seed:1, alternate:0, voice:0, sing:"", singvoice:"my voice", singrate:1, singlevel:.8, muzak:1, noiseon:1 };
 const DEF = JSON.parse(JSON.stringify(S));
 const NOTE = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const QUAL = { maj7:[0,4,7,11], m7:[0,3,7,10], "7":[0,4,7,10], "9":[0,4,10,14], m9:[0,3,10,14], "6":[0,4,7,9], "":[0,4,7], m:[0,3,7] };
@@ -641,7 +641,7 @@ function useInTrack(e){
   const b = e && e.target; if(b){ b.textContent = "✓ Looping in the track"; setTimeout(() => b.textContent = "Loop it in the track", 1800); }
 }
 (function buildSinger(){
-  const vs = $("singvoice"); Object.keys(VOICES).concat(["my voice"]).forEach(v => vs.append(new Option(v, v))); vs.value = "tenor";
+  const vs = $("singvoice"); ["my voice"].concat(Object.keys(VOICES)).forEach(v => vs.append(new Option(v, v))); vs.value = "my voice";
   const wl = $("wordlist"); wl.append(new Option("Words from A–G (" + (WORDS.length + PHRASES.length) + ")…", ""));
   const g1 = document.createElement("optgroup"); g1.label = "Phrases"; PHRASES.forEach(p => g1.append(new Option(p.toUpperCase(), p)));
   wl.append(g1);
@@ -696,7 +696,7 @@ async function recLetter(ch, btn){
   singLetter(ch, ctx.currentTime + .05, .6, "my voice", .9);
 }
 function singMine(ch, t, dur, level, dest){
-  const m = MY[ch]; if(!m) return;
+  const m = MY[ch]; if(!m){ singLetter(ch, t, dur, "tenor", level, dest); return; }
   // pick the octave of the target note nearest the recorded pitch
   const target = PC[ch], rec = 69 + 12*Math.log2(m.f0/440);
   let midi = Math.round(rec) - ((Math.round(rec) - target) % 12 + 12) % 12; if(rec - midi > 6) midi += 12;
@@ -904,7 +904,7 @@ const CTL = [
   ["splice","range",0,1,.01,"Chance that any beat of muzak is cut and swapped for a noise burst. Needs both switched on."],
   ["h","The singer"],
   ["sing","text",0,0,0,"Letters A–G to sing, looping; spaces are rests. Empty is off. Plays whether muzak and noise are on or off."],
-  ["singvoice","select",["bass","tenor","alto","soprano","child","robot","whisper","choir","my voice"],0,0,"Singing voice. 'my voice' uses the letters you recorded in the singer box."],
+  ["singvoice","select",["my voice","bass","tenor","alto","soprano","child","robot","whisper","choir"],0,0,"Singing voice. 'my voice' uses the letters you recorded in the singer box."],
   ["singrate","select",["0.5","1","2","4"],0,0,"Letters per beat."],
   ["singlevel","range",0,1,.01,"Singer volume."],
   ["h","Your voice sample"],
