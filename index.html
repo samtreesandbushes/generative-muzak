@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Generative live muzak with noise experiments</title>
+<title>Beef Cafe Generator</title>
 <style>
   :root { --bg:#ffffff; --ink:#151515; --dim:#666666; --acc:#c2410c; --acc-ink:#fff; --panel:#f6f6f6; --line:#e0e0e0; }
   :root[data-palette="mono"] { --bg:#f2f2f2; --ink:#111; --dim:#666; --acc:#111; --acc-ink:#fff; --panel:#fff; --line:#cfcfcf; }
@@ -70,6 +70,10 @@
   .singrow input[type=text] { flex:1 1 200px; font-size:18px; letter-spacing:.12em; text-transform:uppercase; padding:5px 8px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); }
   .singrow select, .singrow button { font-size:13px; padding:4px 10px; border-radius:4px; border:1px solid var(--line); background:var(--bg); color:var(--ink); cursor:pointer; }
   .singrow button.go { background:var(--acc); border-color:var(--acc); color:var(--acc-ink); }
+  .singnote { font-size:13px; color:var(--dim); margin:8px 0 4px; line-height:1.45; }
+  #myletters button { min-width:38px; font-weight:700; }
+  #myletters button.done { border-color:var(--acc); color:var(--acc); }
+  #myletters button.rec { background:#dc2626; border-color:#dc2626; color:#fff; }
   #singshow { font-size:28px; font-weight:700; letter-spacing:.2em; min-height:1.3em; color:var(--ink); }
   #singshow span.on { color:var(--acc); }
   .voiceopts { display:flex; gap:10px; align-items:center; flex-wrap:wrap; font-size:13px; color:var(--dim); margin:10px 0; }
@@ -103,10 +107,10 @@
 <body>
 <main>
   <header class="top">
-    <h1>Generative live muzak with noise experiments</h1>
+    <h1>Beef Cafe Generator</h1>
     <div class="views">
       <button id="exportbtn" class="exportbtn">⬇ Export WAV / album</button>
-      <span class="ver">v6 · <a href="v5.html" style="color:var(--acc)">v5</a> · <a href="v4.html" style="color:var(--acc)">v4</a> · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
+      <span class="ver">v7 · <a href="v6.html" style="color:var(--acc)">v6</a> · <a href="v5.html" style="color:var(--acc)">v5</a> · <a href="v4.html" style="color:var(--acc)">v4</a> · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
       <label>Colour <select id="palette">
         <option value="lounge">Lounge</option><option value="lounge-pink">Lounge pink</option>
         <option value="pool">Pool</option><option value="mono">Mono</option></select></label>
@@ -141,10 +145,16 @@
       <label>Voice <select id="singvoice"></select></label>
       <label>Speed <select id="singrate"><option value="0.5">slow</option><option value="1" selected>one letter a beat</option><option value="2">two a beat</option><option value="4">fast</option></select></label>
       <button class="go" id="singnow">▶ Sing it</button>
+      <button id="saynow" title="Speak the phrase in the browser voice chosen below">🗣 Say it</button>
       <label><input id="nomusic" type="checkbox"> Voice only (muzak and noise off)</label>
     </div>
     <div id="singshow" aria-live="polite"></div>
-    <div class="singrow">Only the letters A to G are notes, so each one is sung as its own name at its own pitch: B is sung "bee" on the note B. Spaces are rests. Add <b>sing("beef cafe")</b> to the code to loop it in the track.</div>
+    <div class="singnote"><b style="color:var(--ink)">Sing with your own voice.</b> Press each letter and say its name ("ay", "bee", "see"…). The page tunes each one to its note. Then pick <b>my voice</b> as the voice.</div>
+    <div class="singrow" id="myletters"></div>
+    <div class="singnote" style="margin-top:12px"><b style="color:var(--ink)">Say it in a human voice.</b> Pick one of the voices that come with your browser:</div>
+    <div class="singrow"> <label>Browser voice <select id="ttsvoice"></select></label> <label>Pitch <input id="ttspitch" type="range" min="0" max="2" step="0.1" value="1"></label> <label>Speed <input id="ttsrate" type="range" min="0.5" max="1.5" step="0.05" value="0.9"></label></div>
+    <div class="singnote" style="font-size:12px">Browser voices speak the words naturally but not on the notes, and they can't be recorded or exported: that's a browser limit. The sung voices and your own voice can.</div>
+    <div class="singnote">Choosing a word only fills it in: press <b>Sing it</b> or <b>Say it</b> to hear it. Only the letters A to G are notes, so each one is sung as its own name at its own pitch: B is sung "bee" on the note B. Spaces are rests. Add <b>sing("beef cafe")</b> to the code to loop it in the track.</div>
   </div>
   <div class="voiceopts">
     <span>Voice sample</span>
@@ -536,6 +546,7 @@ function fric(t, d, type, freq, q, a, dest){
 }
 function singLetter(ch, t, dur, voiceName, level, dest){
   ch = ch.toLowerCase(); if(!(ch in PC)) return;
+  if(voiceName === "my voice"){ singMine(ch, t, dur, level, dest); return; }
   const vo = VOICES[voiceName] || VOICES.tenor;
   if(vo.group){ vo.group.forEach((n,i) => singLetter(ch, t + i*.012, dur, n, level*.55, dest)); return; }
   dest = dest || singBus;
@@ -594,22 +605,96 @@ function useInTrack(e){
   const b = e && e.target; if(b){ b.textContent = "✓ Looping in the track"; setTimeout(() => b.textContent = "Loop it in the track", 1800); }
 }
 (function buildSinger(){
-  const vs = $("singvoice"); Object.keys(VOICES).forEach(v => vs.append(new Option(v, v))); vs.value = "tenor";
+  const vs = $("singvoice"); Object.keys(VOICES).concat(["my voice"]).forEach(v => vs.append(new Option(v, v))); vs.value = "tenor";
   const wl = $("wordlist"); wl.append(new Option("Words from A–G (" + (WORDS.length + PHRASES.length) + ")…", ""));
   const g1 = document.createElement("optgroup"); g1.label = "Phrases"; PHRASES.forEach(p => g1.append(new Option(p.toUpperCase(), p)));
   wl.append(g1);
   const byLen = {}; WORDS.forEach(w => (byLen[w.length] = byLen[w.length] || []).push(w));
   Object.keys(byLen).sort((a,b)=>a-b).forEach(n => { const g = document.createElement("optgroup"); g.label = n + " letters"; byLen[n].forEach(w => g.append(new Option(w.toUpperCase(), w))); wl.append(g); });
-  wl.onchange = () => { if(wl.value){ $("singtext").value = wl.value; sayNow(); } };
+  wl.onchange = () => { if(wl.value){ $("singtext").value = wl.value; $("singshow").innerHTML = [...wl.value].map(c => `<span>${c === " " ? "&nbsp;" : c.toUpperCase()}</span>`).join(""); } };
   $("randphrase").onclick = () => { const pool = WORDS.filter(w => w.length > 2), n = 2 + Math.floor(Math.random()*2);
-    $("singtext").value = Array.from({length:n}, () => pool[Math.floor(Math.random()*pool.length)]).join(" "); sayNow(); };
+    $("singtext").value = Array.from({length:n}, () => pool[Math.floor(Math.random()*pool.length)]).join(" "); };
   $("singnow").onclick = sayNow;
+  $("saynow").onclick = sayTTS;
   $("singtext").addEventListener("keydown", e => { if(e.key === "Enter") sayNow(); });
   $("singtext").addEventListener("input", e => { const v = e.target.value; const c = v.replace(/[^a-gA-G ]/g, ""); if(c !== v) e.target.value = c; });
   $("nomusic").onchange = e => { const v = e.target.checked ? 0 : 1; writeLine("muzak", v); writeLine("noiseon", v); if(timer) run(); else { S.muzak = v; S.noiseon = v; syncControls(); } };
   const b = document.createElement("button"); b.textContent = "Loop it in the track"; b.onclick = useInTrack; $("singnow").after(b);
 })();
 
+
+
+/* ---------- my voice: recorded letters, tuned to their notes ---------- */
+const MY = {};   // letter -> { buf, f0 }
+function detectPitch(d, sr){
+  // YIN-style difference function on the middle of the sample
+  const a = Math.floor(d.length*.3), N = Math.min(4096, Math.floor(d.length*.4)), x = d.subarray(a, a + N);
+  const minL = Math.floor(sr/700), maxL = Math.min(Math.floor(sr/65), Math.floor(N/2));
+  const df = new Float32Array(maxL+1);
+  for(let l=1;l<=maxL;l++){ let s = 0; for(let i=0;i<N-maxL;i++){ const v = x[i]-x[i+l]; s += v*v; } df[l] = s; }
+  let run = 0; const cm = new Float32Array(maxL+1); cm[0] = 1;
+  for(let l=1;l<=maxL;l++){ run += df[l]; cm[l] = run ? df[l]*l/run : 1; }
+  for(let l=minL;l<maxL;l++){ if(cm[l] < .15){ while(l+1 < maxL && cm[l+1] < cm[l]) l++; return sr/l; } }
+  let bl = minL; for(let l=minL;l<maxL;l++) if(cm[l] < cm[bl]) bl = l;
+  return sr/bl;
+}
+function setMine(ch, data, sr, save){
+  const buf = ctx.createBuffer(1, data.length, sr); buf.copyToChannel(data, 0);
+  let f0 = detectPitch(data, sr); if(!(f0 > 75 && f0 < 650)) f0 = 150;
+  MY[ch] = { buf, f0 };
+  const btn = document.querySelector('#myletters button[data-ch="'+ch+'"]'); if(btn) btn.classList.add("done");
+  if(save){ const { blob } = encodeWAV([data],[data],sr); const fr = new FileReader(); fr.onload = () => store("gm-my-"+ch, fr.result); fr.readAsDataURL(blob); }
+}
+async function recLetter(ch, btn){
+  if(!ctx) setup(); await ctx.resume();
+  let stream; try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch(e){ $("singshow").textContent = "Microphone not available"; return; }
+  const src = ctx.createMediaStreamSource(stream), proc = ctx.createScriptProcessor(4096,1,1), sink = ctx.createGain(), chunks = [];
+  sink.gain.value = 0; proc.onaudioprocess = e => chunks.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+  src.connect(proc); proc.connect(sink); sink.connect(ctx.destination);
+  btn.classList.add("rec"); btn.textContent = "● " + ch.toUpperCase();
+  await new Promise(r => setTimeout(r, 1300));
+  src.disconnect(); proc.disconnect(); stream.getTracks().forEach(t => t.stop());
+  btn.classList.remove("rec"); btn.textContent = ch.toUpperCase();
+  const n = chunks.reduce((a,c)=>a+c.length,0), all = new Float32Array(n); let o = 0; for(const c of chunks){ all.set(c,o); o += c.length; }
+  setMine(ch, trim(all, ctx.sampleRate), ctx.sampleRate, true);
+  singLetter(ch, ctx.currentTime + .05, .6, "my voice", .9);
+}
+function singMine(ch, t, dur, level, dest){
+  const m = MY[ch]; if(!m) return;
+  // pick the octave of the target note nearest the recorded pitch
+  const target = PC[ch], rec = 69 + 12*Math.log2(m.f0/440);
+  let midi = Math.round(rec) - ((Math.round(rec) - target) % 12 + 12) % 12; if(rec - midi > 6) midi += 12;
+  const rate = 440*Math.pow(2,(midi-69)/12) / m.f0;
+  const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = m.buf; s.playbackRate.value = rate;
+  const len = Math.min(m.buf.duration / rate, Math.max(dur, .2));
+  g.gain.setValueAtTime(level, t); g.gain.setValueAtTime(level, t + len - .04); g.gain.linearRampToValueAtTime(0.0001, t + len);
+  s.connect(g); g.connect(dest || singBus); s.start(t); s.stop(t + len + .02);
+}
+(function buildMyLetters(){
+  const box = $("myletters");
+  "abcdefg".split("").forEach(ch => { const b = document.createElement("button"); b.textContent = ch.toUpperCase(); b.dataset.ch = ch; b.title = "Record yourself saying " + ch.toUpperCase(); b.onclick = () => recLetter(ch, b); box.append(b); });
+  const clr = document.createElement("button"); clr.textContent = "Clear"; clr.onclick = () => { "abcdefg".split("").forEach(ch => { delete MY[ch]; try{ localStorage.removeItem("gm-my-"+ch) }catch(e){} }); box.querySelectorAll("button").forEach(b => b.classList.remove("done")); }; box.append(clr);
+  const restore = () => "abcdefg".split("").forEach(ch => { const d = load("gm-my-"+ch); if(d) fetch(d).then(r=>r.arrayBuffer()).then(b=>ctx.decodeAudioData(b)).then(buf=>setMine(ch, buf.getChannelData(0).slice(), buf.sampleRate, false)).catch(()=>{}); });
+  if("abcdefg".split("").some(ch => load("gm-my-"+ch))){ "abcdefg".split("").forEach(ch => { if(load("gm-my-"+ch)) box.querySelector('[data-ch="'+ch+'"]').classList.add("done"); });
+    const go = () => { if(!ctx) setup(); restore(); }; ["click","keydown"].forEach(ev => document.addEventListener(ev, function once(){ document.removeEventListener(ev, once, true); go(); }, { capture:true, once:true })); }
+})();
+
+/* ---------- browser speech voices ---------- */
+function fillTTS(){
+  const sel = $("ttsvoice"), vs = (window.speechSynthesis && speechSynthesis.getVoices()) || [];
+  if(!vs.length){ if(!sel.options.length) sel.append(new Option("(no browser voices)", "")); return; }
+  const cur = sel.value; sel.innerHTML = "";
+  vs.filter(v => /^en/i.test(v.lang)).concat(vs.filter(v => !/^en/i.test(v.lang))).forEach(v => sel.append(new Option(v.name + " (" + v.lang + ")", v.name)));
+  if(cur) sel.value = cur;
+}
+if(window.speechSynthesis){ fillTTS(); speechSynthesis.onvoiceschanged = fillTTS; }
+function sayTTS(){
+  if(!window.speechSynthesis){ $("singshow").textContent = "This browser has no speech voices"; return; }
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance($("singtext").value), v = speechSynthesis.getVoices().find(v => v.name === $("ttsvoice").value);
+  if(v) u.voice = v; u.pitch = +$("ttspitch").value; u.rate = +$("ttsrate").value;
+  speechSynthesis.speak(u);
+}
 
 /* ---------- export: offline render, albums ---------- */
 function buildOffline(c){
@@ -710,7 +795,8 @@ const CTL = [
   ["h","Tempo"],
   ["bpm","range",60,180,1,"Beats per minute, for everything."],
   ["h","The muzak","muzak"],
-  ["chords","text",0,0,0,"One chord per bar, e.g. Fmaj7 Em7 Dm7 G7. Types: maj7 m7 7 9 m9 6 m."],
+  ["mood","mood",0,0,0,"The feel of the harmony. Pick one and it fills in the chords below; no music theory needed."],
+  ["chords","text",0,0,0,"For the curious: one chord per bar. Letters are the root note; m7, maj7, 7, 9, m9, 6 and m change the colour. Edit freely or just use the mood menu."],
   ["bass","select",["bossa","walk","off"],0,0,"Bass pattern."],
   ["vibes","range",0,1,.01,"How often the vibraphone plays a melody note."],
   ["shaker","range",0,1,.01,"A soft, high hiss on every half beat, like a maraca keeping time. 0 turns it off."],
@@ -723,7 +809,7 @@ const CTL = [
   ["splice","range",0,1,.01,"Chance that any beat of muzak is cut and swapped for a noise burst. Needs both switched on."],
   ["h","The singer"],
   ["sing","text",0,0,0,"Letters A–G to sing, looping; spaces are rests. Empty is off. Plays whether muzak and noise are on or off."],
-  ["singvoice","select",["bass","tenor","alto","soprano","child","robot","whisper","choir"],0,0,"Singing voice."],
+  ["singvoice","select",["bass","tenor","alto","soprano","child","robot","whisper","choir","my voice"],0,0,"Singing voice. 'my voice' uses the letters you recorded in the singer box."],
   ["singrate","select",["0.5","1","2","4"],0,0,"Letters per beat."],
   ["singlevel","range",0,1,.01,"Singer volume."],
   ["h","Your voice sample"],
@@ -737,6 +823,19 @@ function writeLine(name, arg){
   const ta = $("code"), re = new RegExp("^(\\s*)" + name + "\\(.*\\)(.*)$", "m"), line = name + "(" + arg + ")";
   ta.value = re.test(ta.value) ? ta.value.replace(re, (m, a, rest) => a + line + rest) : ta.value.replace(/\s*$/, "") + "\n" + line;
 }
+const MOODS = [
+  ["Lounge classic", "Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9"],
+  ["Hotel lobby", "Fmaj7 Em7 Dm7 G7"],
+  ["Lift music", "Cmaj7 Am7 Dm7 G7"],
+  ["Sunset bossa", "Dm9 G7 Cmaj7 Cmaj7"],
+  ["Rainy café", "Am7 Dm7 G7 Cmaj7"],
+  ["Sad lounge", "Cm7 Abmaj7 Fm7 G7"],
+  ["Spooky", "Am Dm E7 Am"],
+  ["Floaty (two chords)", "Fmaj7 Ebmaj7"],
+  ["Bright and simple", "C G Am F"],
+  ["Space lounge", "Ebmaj7 Dm7 Cm7 F9"],
+  ["The long tour", "Fmaj7 Em7 Dm7 G7  Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9"]
+];
 const ctlEls = {}, toggles = {}; let group;
 function buildControls(){
   const box = $("ctl");
@@ -756,12 +855,15 @@ function buildControls(){
     let el;
     if(kind === "range"){ el = document.createElement("input"); el.type = "range"; el.min = a; el.max = b; el.step = st; }
     else if(kind === "select"){ el = document.createElement("select"); a.forEach(o => el.append(new Option(o, o))); }
+    else if(kind === "mood"){ el = document.createElement("select"); el.append(new Option("Your own chords", "")); MOODS.forEach(([n,c]) => el.append(new Option(n, c))); }
     else { el = document.createElement("input"); el.type = "text"; }
     el.setAttribute("aria-label", name);
     const val = document.createElement("span"); val.className = "val";
     const sm = document.createElement("small"); sm.textContent = desc;
     row.append(lab, el); if(kind === "range") row.append(val); row.append(sm); (group || box).append(row);
     ctlEls[name] = { el, val, kind };
+    if(kind === "mood"){ el.addEventListener("change", () => { if(!el.value) return; writeLine("chords", JSON.stringify(el.value));
+        if(timer) run(); else { try { new Function(...Object.keys(api), $("code").value)(...Object.values(api)); } catch(e){} syncControls(); } }); return; }
     const apply = () => {
       let arg = el.value;
       if(kind === "text") arg = JSON.stringify(name === "sing" ? el.value.toLowerCase() : el.value);
@@ -780,6 +882,7 @@ function syncControls(){
   for(const [name, c] of Object.entries(ctlEls)){
     let v = name === "chords" ? (chordsLine ?? "") : S[name];
     if(name === "nomusic") continue;
+    if(name === "mood"){ const cl = (chordsLine || "").replace(/\s+/g," ").trim(); const m = MOODS.find(([n,c]) => c.replace(/\s+/g," ") === cl); c.el.value = m ? m[1] : ""; continue; }
     if(c.kind === "range"){ c.el.value = v; c.val.textContent = fmtVal(+v); }
     else if(c.kind === "select"){ const s = fmtVal(v) + ""; if(![...c.el.options].some(o => o.value === s)) c.el.append(new Option(s, s)); c.el.value = s; }
     else c.el.value = v;
