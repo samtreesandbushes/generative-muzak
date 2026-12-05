@@ -20,7 +20,22 @@ crush(0.2)         // bitcrush the muzak
 sweep(1.5)         // speed of the noise filter sweep
 ```
 
-There are four presets: lounge, overlay, spliced and wreck.
+Presets, each with a short description on the page:
+
+- **lounge**: just the muzak
+- **muzak-noise-core**: muzak on top, with noise creeping in underneath and the odd beat cut out
+- **noise-muzak-core**: noise on top, with the muzak only surfacing in fragments
+- **overlay**: a steady wash of noise over the whole tune
+- **spliced**: beats of muzak randomly swapped for bursts of noise
+- **wreck**: everything at once
+
+The page also has:
+
+- **Record**: records what you hear and gives you a WAV file to download
+- **Randomise**: writes random settings into the code
+- **Copy link**: a link that opens the page with your code
+- **Insect visuals**: 1, 4, 9 or 16 loops of invertebrates from [GenerativeFilm](https://github.com/samtreesandbushes/GenerativeFilm/tree/main/insect-loops). A loop changes every bar, splices flash and noise grinds the picture. There is a full-screen option.
+- Colour schemes (Lounge, Lounge pink, Pool, Mono) and a dark mode
 
 ## Example mixes
 
