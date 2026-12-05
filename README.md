@@ -35,14 +35,14 @@ Presets, each with a short description on the page:
 
 The page also has:
 
-- **Voice sample**: record two seconds from your microphone (say hello) or load a sound file; it is saved in your browser and can be downloaded, and `voice(0.2)` drops it into the track, with `vpitch()` to change its pitch
+- **Voice sample**: record two seconds from your microphone (say hello) or load a sound file; it is saved in your browser and can be downloaded, and `voice(0.2)` drops it into the track, with `vpitch()` to change its pitch and `vecho(1)` to put it through the muzak's echo (it plays dry by default)
 - **Record**: records what you hear and gives you a WAV file to download
 - **Randomise**: writes random settings into the code
 - **Copy link**: a link that opens the page with your code
 - **Insect visuals**: 1, 4, 9 or 16 loops of invertebrates from [GenerativeFilm](https://github.com/samtreesandbushes/GenerativeFilm/tree/main/insect-loops). A loop changes every bar, splices flash and noise grinds the picture. There is a full-screen option.
 - Colour schemes (Lounge, Lounge pink, Pool, Mono) and a dark mode
 
-Earlier versions are kept as [`v1.html`](v1.html) and [`v2.html`](v2.html).
+Every function also has a visible control (slider or menu) beside the code; moving one rewrites its line of code. Earlier versions are kept as [`v1.html`](v1.html), [`v2.html`](v2.html) and [`v3.html`](v3.html).
 
 ## Example mixes
 

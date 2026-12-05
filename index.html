@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Generative Muzak</title>
 <style>
-  :root { --bg:#f6f1e7; --ink:#1d1b18; --dim:#6f685d; --acc:#c2410c; --acc-ink:#fff; --panel:#fffaf0; --line:#ddd3c1; }
+  :root { --bg:#ffffff; --ink:#151515; --dim:#666666; --acc:#c2410c; --acc-ink:#fff; --panel:#f6f6f6; --line:#e0e0e0; }
   :root[data-palette="mono"] { --bg:#f2f2f2; --ink:#111; --dim:#666; --acc:#111; --acc-ink:#fff; --panel:#fff; --line:#cfcfcf; }
   :root[data-palette="pool"] { --bg:#e9f3f2; --ink:#0f2a2c; --dim:#4b6b6c; --acc:#0e7c86; --acc-ink:#fff; --panel:#f7fcfb; --line:#c3dcda; }
   :root[data-palette="lounge-pink"] { --bg:#f8ecef; --ink:#2a1720; --dim:#7a5a66; --acc:#c0266d; --acc-ink:#fff; --panel:#fff7f9; --line:#e6cdd6; }
@@ -16,7 +16,7 @@
   * { box-sizing: border-box; }
   html, body, button, select, textarea, input { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
   body { margin:0; background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5; }
-  main { max-width: 960px; margin: 0 auto; padding: 12px 16px 40px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 12px 16px 40px; }
   header.top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:6px 0 14px; border-bottom:1px solid var(--line); margin-bottom:18px; }
   .views { display:flex; gap:10px; align-items:center; font-size:13px; color:var(--dim); }
   .views select, .views button { font-size:13px; padding:3px 8px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
@@ -29,7 +29,21 @@
   button.t.go { background:var(--acc); border-color:var(--acc); color:var(--acc-ink); }
   button.t.rec.on { background:#dc2626; border-color:#dc2626; color:#fff; }
   #status { color:var(--dim); font-size:13px; }
+  #vol { accent-color: var(--acc); }
   label.vol { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--dim); margin-left:auto; }
+  .work { display:grid; grid-template-columns: minmax(0,1fr) 380px; gap:18px; align-items:start; }
+  @media (max-width: 860px){ .work { grid-template-columns: 1fr; } }
+  .ctl { background:var(--panel); border:1px solid var(--line); border-radius:6px; padding:10px 12px; }
+  .ctl h2 { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:8px 0 4px; }
+  .ctl h2:first-child { margin-top:0; }
+  .row { display:grid; grid-template-columns: 78px 1fr 44px; gap:2px 8px; align-items:center; padding:4px 0; border-bottom:1px solid var(--line); }
+  .row:last-child { border-bottom:0; }
+  .row b { font-size:13px; }
+  .row .val { font-size:12px; color:var(--dim); text-align:right; font-variant-numeric: tabular-nums; }
+  .row small { grid-column: 2 / 4; font-size:11.5px; color:var(--dim); line-height:1.35; }
+  .row input[type=range] { width:100%; accent-color: var(--acc); }
+  .row input[type=text], .row select { width:100%; font-size:13px; padding:3px 6px; border:1px solid var(--line); border-radius:4px; background:var(--bg); color:var(--ink); }
+  .row.wide { grid-template-columns: 78px 1fr; } .row.wide small { grid-column: 2; }
   #err { color:var(--acc); white-space:pre-wrap; min-height:1.4em; font-size:13px; }
   canvas { width:100%; height:80px; display:block; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
   #takes { margin:10px 0 0; padding:0; list-style:none; font-size:13px; }
@@ -38,7 +52,7 @@
   #takes audio { height:28px; }
   section.presets { margin-top:22px; }
   section.presets h2, details summary { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 6px; }
-  .plist { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap:2px 18px; }
+  .plist { display:grid; grid-template-columns: repeat(auto-fill, minmax(240px,1fr)); gap:2px 18px; }
   .p { display:flex; gap:8px; align-items:baseline; padding:3px 0; font-size:13px; color:var(--dim); }
   .p button { font-size:13px; padding:0; border:0; background:none; color:var(--ink); font-weight:700; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; cursor:pointer; white-space:nowrap; }
   .p button:hover { color:var(--acc); text-decoration-color:var(--acc); }
@@ -65,7 +79,7 @@
   <header class="top">
     <h1>Generative Muzak</h1>
     <div class="views">
-      <span class="ver">v3 · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
+      <span class="ver">v4 · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
       <label>Colour <select id="palette">
         <option value="lounge">Lounge</option><option value="lounge-pink">Lounge pink</option>
         <option value="pool">Pool</option><option value="mono">Mono</option></select></label>
@@ -74,6 +88,8 @@
   </header>
   <p class="sub">Lounge muzak versus noise, synthesised live in your browser. Edit the code and press <b>Ctrl/Cmd + Enter</b> to update it while it plays.</p>
 
+  <div class="work">
+  <div>
   <textarea id="code" spellcheck="false"></textarea>
 
   <div class="transport">
@@ -110,25 +126,10 @@
     <div class="plist" id="plist"></div>
   </section>
 
-  <details>
-    <summary>Functions</summary>
-    <table>
-      <tr><td><code>bpm(n)</code></td><td>tempo</td></tr>
-      <tr><td><code>chords("…")</code></td><td>one chord per bar: a root C–B with # or b, then maj7, m7, 7, 9, m9, 6, m or nothing</td></tr>
-      <tr><td><code>bass("bossa"|"walk"|"off")</code></td><td>bass pattern</td></tr>
-      <tr><td><code>vibes(0–1)</code></td><td>vibraphone melody density</td></tr>
-      <tr><td><code>shaker(0–1)</code></td><td>shaker level</td></tr>
-      <tr><td><code>noise(0–1)</code></td><td>level of the filtered, distorted noise layer</td></tr>
-      <tr><td><code>splice(0–1)</code></td><td>chance that each beat of muzak is cut and replaced by a noise burst</td></tr>
-      <tr><td><code>crush(0–1)</code></td><td>bitcrush the muzak</td></tr>
-      <tr><td><code>sweep(0–2)</code></td><td>speed of the noise filter sweep</td></tr>
-      <tr><td><code>alternate(bars)</code></td><td>splice muzak and noise end to end: that many bars of muzak, then the same of noise, and so on (0 turns it off; 0.25 is one beat)</td></tr>
-      <tr><td><code>voice(0–1)</code></td><td>chance on each beat of dropping in your voice sample (record or load one first)</td></tr>
-      <tr><td><code>vpitch(n)</code></td><td>playback speed of the voice sample: 1 is normal, 0.5 is an octave down, 2 an octave up; a list like <code>vpitch([0.5,1,2])</code> picks one each time</td></tr>
-      <tr><td><code>seed(n)</code></td><td>reshuffle the melody and the splices</td></tr>
-    </table>
-    <p>The code is plain JavaScript, so loops and <code>Math.random()</code> work too. Recordings are saved as 16-bit stereo WAV files.</p>
-  </details>
+  </div>
+  <aside class="ctl" id="ctl" aria-label="Controls"></aside>
+  </div>
+  <p style="font-size:13px;color:var(--dim);margin-top:18px">Every control writes a line of code, and every line of code moves its control. The code is plain JavaScript, so loops and <b>Math.random()</b> work too. Recordings are saved as 16-bit stereo WAV files.</p>
 </main>
 <script>
 const PRESETS = [
@@ -151,7 +152,8 @@ const PRESETS = [
   ["wreck", "Everything at once: loud noise, heavy cuts and a crushed tune.",
    `bpm(88)\nchords("Ebmaj7 Dm7 Cm7 F9")\nbass("bossa")\nvibes(1)\nshaker(0.5)\nnoise(0.8)\nsplice(0.6)\ncrush(0.85)\nsweep(2)`]
 ];
-const S = { bpm:96, chords:[], bass:"bossa", vibes:.8, shaker:1, noise:0, splice:0, crush:0, sweep:.3, seed:1, alternate:0, voice:0, vpitch:1 };
+const S = { bpm:96, chords:[], bass:"bossa", vibes:.8, shaker:1, noise:0, splice:0, crush:0, sweep:.3, seed:1, alternate:0, voice:0, vpitch:1, vecho:0 };
+const DEF = JSON.parse(JSON.stringify(S));
 const NOTE = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
 const QUAL = { maj7:[0,4,7,11], m7:[0,3,7,10], "7":[0,4,7,10], "9":[0,4,10,14], m9:[0,3,10,14], "6":[0,4,7,9], "":[0,4,7], m:[0,3,7] };
 function parseChord(c){
@@ -163,7 +165,7 @@ const api = {
   bpm:n=>S.bpm=Math.max(30,Math.min(240,n)),
   chords:s=>S.chords=s.trim().split(/\s+/).map(parseChord),
   bass:s=>S.bass=s, vibes:n=>S.vibes=n, shaker:n=>S.shaker=n,
-  noise:n=>S.noise=n, splice:n=>S.splice=n, crush:n=>S.crush=n, sweep:n=>S.sweep=n, alternate:n=>S.alternate=Math.max(0,n), voice:n=>S.voice=n, vpitch:n=>S.vpitch=n, seed:n=>S.seed=Math.max(1,n|0)
+  noise:n=>S.noise=n, splice:n=>S.splice=n, crush:n=>S.crush=n, sweep:n=>S.sweep=n, alternate:n=>S.alternate=Math.max(0,n), voice:n=>S.voice=n, vpitch:n=>S.vpitch=n, vecho:n=>S.vecho=n, seed:n=>S.seed=Math.max(1,n|0)
 };
 const $ = id => document.getElementById(id);
 
@@ -253,12 +255,14 @@ function schedule(){
 }
 function run(){
   $("err").textContent = "";
+  Object.assign(S, JSON.parse(JSON.stringify(DEF)));
   try { new Function(...Object.keys(api), $("code").value)(...Object.values(api)); }
   catch(x){ $("err").textContent = "⚠ " + x.message; return; }
   if(!ctx) setup();
   ctx.resume();
   crusher.curve = crushCurve(S.crush);
   visNoise();
+  syncControls();
   if(!timer){ nextT = ctx.currentTime + .05; step = 0; timer = setInterval(schedule, 25); }
   $("status").textContent = "playing at " + S.bpm + " bpm";
 }
@@ -358,7 +362,7 @@ let voiceBuf = null;
 function playVoice(t){
   const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = voiceBuf;
   const p = Array.isArray(S.vpitch) ? S.vpitch[Math.floor(rnd()*S.vpitch.length)] : S.vpitch;
-  s.playbackRate.value = p || 1; g.gain.value = .9; s.connect(g); g.connect(music); s.start(t);
+  s.playbackRate.value = p || 1; g.gain.value = .9; s.connect(g); g.connect(S.vecho ? music : master); s.start(t);
 }
 function trim(d, sr){
   let a = 0, b = d.length - 1, th = .02;
@@ -404,6 +408,72 @@ $("vplay").onclick = () => { if(voiceBuf){ ctx.resume(); playVoice(ctx.currentTi
   $("play").addEventListener("click", function once(){ $("play").removeEventListener("click", once); setTimeout(go, 50); });
 })();
 
+
+/* ---------- visible controls ---------- */
+const CTL = [
+  ["h","The lounge"],
+  ["bpm","range",60,180,1,"Tempo in beats per minute."],
+  ["chords","text",0,0,0,"One chord per bar, e.g. Fmaj7 Em7 Dm7 G7. Types: maj7 m7 7 9 m9 6 m."],
+  ["bass","select",["bossa","walk","off"],0,0,"Bass pattern."],
+  ["vibes","range",0,1,.01,"How often the vibraphone plays a melody note."],
+  ["shaker","range",0,1,.01,"Shaker level."],
+  ["h","The noise"],
+  ["noise","range",0,1,.01,"Level of the filtered, distorted noise under the muzak."],
+  ["sweep","range",0,2,.01,"How fast the noise filter sweeps up and down."],
+  ["alternate","range",0,4,.0625,"Splice end to end: this many bars of muzak, then the same of noise. 0 is off; 0.25 is a beat."],
+  ["splice","range",0,1,.01,"Chance that any beat of muzak is cut and swapped for a noise burst."],
+  ["crush","range",0,1,.01,"Bitcrush the muzak."],
+  ["h","Your voice"],
+  ["voice","range",0,1,.01,"Chance on each beat of dropping in your voice sample. Record or load one below the scope."],
+  ["vpitch","select",["1","0.5","2","[0.5, 1, 1.5]","[0.5, 1, 2]"],0,0,"Voice pitch: 1 normal, 0.5 an octave down, a list picks one each time."],
+  ["vecho","select",["0","1"],0,0,"Echo and crush on the voice: 0 dry, 1 through the muzak's echo."],
+  ["h","Shuffle"],
+  ["seed","range",1,999,1,"Reshuffles the melody and the random cuts."]
+];
+function fmtVal(v){ return Array.isArray(v) ? "[" + v.join(", ") + "]" : (typeof v === "number" ? +v.toFixed(4) : v); }
+function argFor(name, v){ return name === "chords" || name === "bass" ? JSON.stringify(v) : String(v); }
+function writeLine(name, arg){
+  const ta = $("code"), re = new RegExp("^(\\s*)" + name + "\\(.*\\)(.*)$", "m"), line = name + "(" + arg + ")";
+  ta.value = re.test(ta.value) ? ta.value.replace(re, (m, a, rest) => a + line + rest) : ta.value.replace(/\s*$/, "") + "\n" + line;
+}
+const ctlEls = {};
+function buildControls(){
+  const box = $("ctl");
+  CTL.forEach(c => {
+    if(c[0] === "h"){ const h = document.createElement("h2"); h.textContent = c[1]; box.append(h); return; }
+    const [name, kind, a, b, st, desc] = c, row = document.createElement("div");
+    row.className = "row" + (kind === "range" ? "" : " wide");
+    const lab = document.createElement("b"); lab.textContent = name;
+    let el;
+    if(kind === "range"){ el = document.createElement("input"); el.type = "range"; el.min = a; el.max = b; el.step = st; }
+    else if(kind === "select"){ el = document.createElement("select"); a.forEach(o => el.append(new Option(o, o))); }
+    else { el = document.createElement("input"); el.type = "text"; }
+    el.setAttribute("aria-label", name);
+    const val = document.createElement("span"); val.className = "val";
+    const sm = document.createElement("small"); sm.textContent = desc;
+    row.append(lab, el); if(kind === "range") row.append(val); row.append(sm); box.append(row);
+    ctlEls[name] = { el, val, kind };
+    const apply = () => {
+      let arg = el.value;
+      if(kind === "text") arg = JSON.stringify(el.value);
+      else if(kind === "select" && name === "bass") arg = JSON.stringify(el.value);
+      if(kind === "range") val.textContent = el.value;
+      writeLine(name, arg);
+      if(timer) run(); else { try { api[name](kind==="text"||name==="bass" ? el.value : eval(el.value)); } catch(e){} }
+    };
+    el.addEventListener(kind === "text" ? "change" : "input", apply);
+  });
+}
+function syncControls(){
+  const chordsLine = ($("code").value.match(/^\s*chords\((["'`])(.*)\1\)/m) || [])[2];
+  for(const [name, c] of Object.entries(ctlEls)){
+    let v = name === "chords" ? (chordsLine ?? "") : S[name];
+    if(c.kind === "range"){ c.el.value = v; c.val.textContent = fmtVal(+v); }
+    else if(c.kind === "select"){ const s = fmtVal(v) + ""; if(![...c.el.options].some(o => o.value === s)) c.el.append(new Option(s, s)); c.el.value = s; }
+    else c.el.value = v;
+  }
+}
+
 /* ---------- wiring ---------- */
 const plist = $("plist");
 PRESETS.forEach(([name, desc, code]) => {
@@ -413,6 +483,9 @@ PRESETS.forEach(([name, desc, code]) => {
   d.append(b, s); plist.append(d);
 });
 $("code").value = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : PRESETS[0][2];
+buildControls();
+try { new Function(...Object.keys(api), $("code").value)(...Object.values(api)); } catch(e){}
+syncControls();
 $("play").onclick = run; $("stop").onclick = stop; $("rec").onclick = toggleRec; $("random").onclick = randomise; $("share").onclick = share;
 $("code").addEventListener("keydown", e=>{
   if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); run(); }
