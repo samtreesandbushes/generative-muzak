@@ -36,13 +36,15 @@ Presets, each with a short description on the page:
 The page also has:
 
 - **Voice sample**: record two seconds from your microphone (say hello) or load a sound file; it is saved in your browser and can be downloaded, and `voice(0.2)` drops it into the track, with `vpitch()` to change its pitch and `vecho(1)` to put it through the muzak's echo (it plays dry by default)
-- **Record**: records what you hear and gives you a WAV file to download
+- **Note-name singer**: a small formant synthesiser that sings letters A to G as their own names at their own pitch (B is sung "bee" on the note B). Type a word, pick from a dropdown of 202 words and phrases spelled only with A to G, or make a random phrase. Voices: bass, tenor, alto, soprano, child, robot, whisper and choir. It can sing on its own ("Voice only") or loop in the track with `sing("beef cafe")`, `singvoice()`, `singrate()` and `music(0)`.
+- **Export WAV / album** (button at the top): renders the current code to a WAV file faster than real time, at 30 s, 1, 2, 3 or 5 minutes or a custom length; or renders an album of 4 to 12 variations on the current code (different seeds, nudged tempo and mix, optionally different keys) as a .zip with a track list. Track titles are made from note-letter words.
+- **Record live**: records what you hear and gives you a WAV file to download
 - **Randomise**: writes random settings into the code
 - **Copy link**: a link that opens the page with your code
 - **Insect visuals**: 1, 4, 9 or 16 loops of invertebrates from [GenerativeFilm](https://github.com/samtreesandbushes/GenerativeFilm/tree/main/insect-loops). A loop changes every bar, splices flash and noise grinds the picture. There is a full-screen option.
 - Colour schemes (Lounge, Lounge pink, Pool, Mono) and a dark mode
 
-Every function also has a visible control (slider or menu) beside the code; moving one rewrites its line of code. Earlier versions are kept as [`v1.html`](v1.html), [`v2.html`](v2.html) and [`v3.html`](v3.html).
+Every function also has a visible control (slider or menu) beside the code; moving one rewrites its line of code. Earlier versions are kept as [`v1.html`](v1.html), [`v2.html`](v2.html), [`v3.html`](v3.html) and [`v4.html`](v4.html).
 
 ## Example mixes
 
