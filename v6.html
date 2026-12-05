@@ -587,7 +587,12 @@ function sayNow(){
   });
   sayTimer.push(setTimeout(() => [...show.children].forEach(s => s.classList.remove("on")), (t0 + text.length*per - ctx.currentTime)*1000 + 200));
 }
-function useInTrack(){ writeLine("sing", JSON.stringify($("singtext").value.toLowerCase())); writeLine("singvoice", JSON.stringify($("singvoice").value)); writeLine("singrate", $("singrate").value); if(timer) run(); }
+function useInTrack(e){
+  writeLine("sing", JSON.stringify($("singtext").value.toLowerCase())); writeLine("singvoice", JSON.stringify($("singvoice").value)); writeLine("singrate", $("singrate").value);
+  if(!/^\s*singlevel\(/m.test($("code").value)) writeLine("singlevel", 0.8);
+  run();
+  const b = e && e.target; if(b){ b.textContent = "✓ Looping in the track"; setTimeout(() => b.textContent = "Loop it in the track", 1800); }
+}
 (function buildSinger(){
   const vs = $("singvoice"); Object.keys(VOICES).forEach(v => vs.append(new Option(v, v))); vs.value = "tenor";
   const wl = $("wordlist"); wl.append(new Option("Words from A–G (" + (WORDS.length + PHRASES.length) + ")…", ""));
