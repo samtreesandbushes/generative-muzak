@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Generative Muzak</title>
+<style>
+  :root { --bg:#f6f1e7; --ink:#1d1b18; --dim:#6f685d; --acc:#c2410c; --acc-ink:#fff; --panel:#fffaf0; --line:#ddd3c1; }
+  :root[data-palette="mono"] { --bg:#f2f2f2; --ink:#111; --dim:#666; --acc:#111; --acc-ink:#fff; --panel:#fff; --line:#cfcfcf; }
+  :root[data-palette="pool"] { --bg:#e9f3f2; --ink:#0f2a2c; --dim:#4b6b6c; --acc:#0e7c86; --acc-ink:#fff; --panel:#f7fcfb; --line:#c3dcda; }
+  :root[data-palette="lounge-pink"] { --bg:#f8ecef; --ink:#2a1720; --dim:#7a5a66; --acc:#c0266d; --acc-ink:#fff; --panel:#fff7f9; --line:#e6cdd6; }
+  :root[data-mode="dark"] { --bg:#141311; --ink:#ece6da; --dim:#9a9283; --acc:#fb923c; --acc-ink:#141311; --panel:#1d1b18; --line:#37332c; }
+  :root[data-mode="dark"][data-palette="mono"] { --bg:#0d0d0d; --ink:#eee; --dim:#8a8a8a; --acc:#eee; --acc-ink:#0d0d0d; --panel:#171717; --line:#333; }
+  :root[data-mode="dark"][data-palette="pool"] { --bg:#0c1a1b; --ink:#dff1ef; --dim:#86a7a6; --acc:#2dd4bf; --acc-ink:#0c1a1b; --panel:#122426; --line:#24403f; }
+  :root[data-mode="dark"][data-palette="lounge-pink"] { --bg:#1b1015; --ink:#f6e3ea; --dim:#a8899a; --acc:#f472b6; --acc-ink:#1b1015; --panel:#24161d; --line:#422a35; }
+  * { box-sizing: border-box; }
+  html, body, button, select, textarea, input { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+  body { margin:0; background:var(--bg); color:var(--ink); font-size:15px; line-height:1.5; }
+  main { max-width: 960px; margin: 0 auto; padding: 12px 16px 40px; }
+  header.top { display:flex; justify-content:space-between; align-items:center; gap:12px; flex-wrap:wrap; padding:6px 0 14px; border-bottom:1px solid var(--line); margin-bottom:18px; }
+  .views { display:flex; gap:10px; align-items:center; font-size:13px; color:var(--dim); }
+  .views select, .views button { font-size:13px; padding:3px 8px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  h1 { font-size: 30px; font-weight: 700; margin: 0; letter-spacing:-.01em; }
+  p.sub { margin: 4px 0 16px; color: var(--dim); }
+  textarea { width:100%; min-height: 280px; background:var(--panel); color:var(--ink); border:1px solid var(--line);
+    border-radius:6px; padding:12px; font-size:14px; resize:vertical; tab-size:2; }
+  .transport { display:flex; gap:8px; flex-wrap:wrap; align-items:center; margin:10px 0; }
+  button.t { font-size:14px; padding:7px 14px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+  button.t.go { background:var(--acc); border-color:var(--acc); color:var(--acc-ink); }
+  button.t.rec.on { background:#dc2626; border-color:#dc2626; color:#fff; }
+  #status { color:var(--dim); font-size:13px; }
+  label.vol { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--dim); margin-left:auto; }
+  #err { color:var(--acc); white-space:pre-wrap; min-height:1.4em; font-size:13px; }
+  canvas { width:100%; height:80px; display:block; background:var(--panel); border:1px solid var(--line); border-radius:6px; }
+  #takes { margin:10px 0 0; padding:0; list-style:none; font-size:13px; }
+  #takes li { display:flex; gap:10px; align-items:center; padding:4px 0; border-bottom:1px solid var(--line); }
+  #takes a { color:var(--acc); }
+  #takes audio { height:28px; }
+  section.presets { margin-top:22px; }
+  section.presets h2, details summary { font-size:13px; font-weight:700; text-transform:uppercase; letter-spacing:.06em; color:var(--dim); margin:0 0 6px; }
+  .plist { display:grid; grid-template-columns: repeat(auto-fill, minmax(260px,1fr)); gap:2px 18px; }
+  .p { display:flex; gap:8px; align-items:baseline; padding:3px 0; font-size:13px; color:var(--dim); }
+  .p button { font-size:13px; padding:0; border:0; background:none; color:var(--ink); font-weight:700; text-decoration:underline; text-decoration-color:var(--line); text-underline-offset:3px; cursor:pointer; white-space:nowrap; }
+  .p button:hover { color:var(--acc); text-decoration-color:var(--acc); }
+  details { margin-top:18px; color:var(--dim); font-size:13px; }
+  details code { color:var(--ink); font-family:inherit; font-weight:700; }
+  table { border-collapse: collapse; } td { padding: 2px 14px 2px 0; vertical-align: top; }
+  #vis { display:none; margin:10px 0; background:#000; border-radius:6px; overflow:hidden; grid-gap:2px; }
+  #vis.on { display:grid; }
+  #vis.n1 { grid-template-columns:1fr; } #vis.n4 { grid-template-columns:repeat(2,1fr); }
+  #vis.n9 { grid-template-columns:repeat(3,1fr); } #vis.n16 { grid-template-columns:repeat(4,1fr); }
+  #vis img { width:100%; aspect-ratio:16/10; object-fit:cover; display:block; transition:filter .08s; }
+  #vis img.cut { filter: invert(1) contrast(2) !important; }
+  #vis:fullscreen { display:grid; align-content:center; }
+  .visopts { display:flex; gap:10px; align-items:center; font-size:13px; color:var(--dim); flex-wrap:wrap; }
+  .visopts select, .visopts button { font-size:13px; padding:3px 8px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header class="top">
+    <h1>Generative Muzak</h1>
+    <div class="views">
+      <span class="ver">v2 · <a href="v1.html" style="color:var(--acc)">v1</a> · <a href="./" style="color:var(--acc)">latest</a></span>
+      <label>Colour <select id="palette">
+        <option value="lounge">Lounge</option><option value="lounge-pink">Lounge pink</option>
+        <option value="pool">Pool</option><option value="mono">Mono</option></select></label>
+      <button id="mode" aria-label="Toggle dark mode">◐ Dark</button>
+    </div>
+  </header>
+  <p class="sub">Lounge muzak versus noise, synthesised live in your browser. Edit the code and press <b>Ctrl/Cmd + Enter</b> to update it while it plays.</p>
+
+  <textarea id="code" spellcheck="false"></textarea>
+
+  <div class="transport">
+    <button class="t go" id="play">▶ Play / update</button>
+    <button class="t" id="stop">■ Stop</button>
+    <button class="t" id="random" title="Write random settings into the code">⚄ Randomise</button>
+    <button class="t rec" id="rec" title="Record what you hear, then download it as a WAV">● Record</button>
+    <button class="t" id="share" title="Copy a link that opens this page with your code">Copy link</button>
+    <span id="status">stopped</span>
+    <label class="vol">Volume <input id="vol" type="range" min="0" max="1" step="0.01" value="0.8"></label>
+  </div>
+  <div id="err"></div>
+  <canvas id="scope" width="1800" height="160"></canvas>
+  <div class="visopts">
+    <label>Insect visuals <select id="vismode">
+      <option value="0">Off</option><option value="1">1 loop</option><option value="4">4 loops</option>
+      <option value="9">9 loops</option><option value="16">16 loops</option></select></label>
+    <button id="visfull">Full screen</button>
+    <span>Loops of invertebrates from the <a href="https://github.com/samtreesandbushes/GenerativeFilm/tree/main/insect-loops" style="color:var(--acc)">generative films</a>. A loop changes every bar, splices flash, noise grinds the picture.</span>
+  </div>
+  <div id="vis"></div>
+  <ul id="takes"></ul>
+
+  <section class="presets">
+    <h2>Presets</h2>
+    <div class="plist" id="plist"></div>
+  </section>
+
+  <details>
+    <summary>Functions</summary>
+    <table>
+      <tr><td><code>bpm(n)</code></td><td>tempo</td></tr>
+      <tr><td><code>chords("…")</code></td><td>one chord per bar: a root C–B with # or b, then maj7, m7, 7, 9, m9, 6, m or nothing</td></tr>
+      <tr><td><code>bass("bossa"|"walk"|"off")</code></td><td>bass pattern</td></tr>
+      <tr><td><code>vibes(0–1)</code></td><td>vibraphone melody density</td></tr>
+      <tr><td><code>shaker(0–1)</code></td><td>shaker level</td></tr>
+      <tr><td><code>noise(0–1)</code></td><td>level of the filtered, distorted noise layer</td></tr>
+      <tr><td><code>splice(0–1)</code></td><td>chance that each beat of muzak is cut and replaced by a noise burst</td></tr>
+      <tr><td><code>crush(0–1)</code></td><td>bitcrush the muzak</td></tr>
+      <tr><td><code>sweep(0–2)</code></td><td>speed of the noise filter sweep</td></tr>
+      <tr><td><code>seed(n)</code></td><td>reshuffle the melody and the splices</td></tr>
+    </table>
+    <p>The code is plain JavaScript, so loops and <code>Math.random()</code> work too. Recordings are saved as 16-bit stereo WAV files.</p>
+  </details>
+</main>
+<script>
+const PRESETS = [
+  ["lounge", "Just the muzak: electric piano, bossa bass, vibraphone and shaker.",
+   `bpm(96)\nchords("Fmaj7 Em7 Dm7 G7  Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9")\nbass("bossa")\nvibes(0.8)\nshaker(1)\nnoise(0)\nsplice(0)\ncrush(0)\nsweep(0.3)`],
+  ["muzak-noise-core", "Muzak on top, with noise creeping in underneath and the odd beat cut out.",
+   `// muzak-noise-core\nbpm(100)\nchords("Dm9 G7 Cmaj7 Cmaj7  Dm9 G7 Em7 A7")\nbass("bossa")\nvibes(0.9)\nshaker(1)\nnoise(0.2)\nsplice(0.12)\ncrush(0.1)\nsweep(0.5)`],
+  ["noise-muzak-core", "Noise on top, with the muzak only surfacing in fragments.",
+   `// noise-muzak-core\nbpm(92)\nchords("Ebmaj7 Dm7 Cm7 F9")\nbass("walk")\nvibes(1)\nshaker(0.4)\nnoise(0.75)\nsplice(0.55)\ncrush(0.6)\nsweep(1.6)`],
+  ["overlay", "A steady wash of noise laid over the whole tune.",
+   `bpm(96)\nchords("Fmaj7 Em7 Dm7 G7  Bbmaj7 Am7 Gm7 C9")\nbass("bossa")\nvibes(0.8)\nshaker(1)\nnoise(0.45)\nsplice(0)\ncrush(0)\nsweep(0.8)`],
+  ["spliced", "Beats of muzak randomly swapped for bursts of noise.",
+   `bpm(104)\nchords("Dm9 G7 Cmaj7 A7")\nbass("walk")\nvibes(0.6)\nshaker(0.8)\nnoise(0.1)\nsplice(0.35)\ncrush(0.2)\nsweep(1.5)`],
+  ["wreck", "Everything at once: loud noise, heavy cuts and a crushed tune.",
+   `bpm(88)\nchords("Ebmaj7 Dm7 Cm7 F9")\nbass("bossa")\nvibes(1)\nshaker(0.5)\nnoise(0.8)\nsplice(0.6)\ncrush(0.85)\nsweep(2)`]
+];
+const S = { bpm:96, chords:[], bass:"bossa", vibes:.8, shaker:1, noise:0, splice:0, crush:0, sweep:.3, seed:1 };
+const NOTE = {C:0,D:2,E:4,F:5,G:7,A:9,B:11};
+const QUAL = { maj7:[0,4,7,11], m7:[0,3,7,10], "7":[0,4,7,10], "9":[0,4,10,14], m9:[0,3,10,14], "6":[0,4,7,9], "":[0,4,7], m:[0,3,7] };
+function parseChord(c){
+  const m = c.match(/^([A-G])([#b]?)(.*)$/); if(!m) throw new Error("can't read the chord " + c);
+  const q = QUAL[m[3]]; if(!q) throw new Error("unknown chord type '" + m[3] + "' in " + c);
+  return { root: NOTE[m[1]] + (m[2]==="#"?1:m[2]==="b"?-1:0), notes:q };
+}
+const api = {
+  bpm:n=>S.bpm=Math.max(30,Math.min(240,n)),
+  chords:s=>S.chords=s.trim().split(/\s+/).map(parseChord),
+  bass:s=>S.bass=s, vibes:n=>S.vibes=n, shaker:n=>S.shaker=n,
+  noise:n=>S.noise=n, splice:n=>S.splice=n, crush:n=>S.crush=n, sweep:n=>S.sweep=n, seed:n=>S.seed=Math.max(1,n|0)
+};
+const $ = id => document.getElementById(id);
+
+/* ---------- theme ---------- */
+const root = document.documentElement;
+function store(k,v){ try{ localStorage.setItem(k,v) }catch(e){} }
+function load(k){ try{ return localStorage.getItem(k) }catch(e){ return null } }
+function setMode(m){ root.dataset.mode = m; $("mode").textContent = m==="dark" ? "◑ Light" : "◐ Dark"; store("gm-mode", m); }
+function setPalette(p){ root.dataset.palette = p; $("palette").value = p; store("gm-palette", p); }
+setMode(load("gm-mode") || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light"));
+setPalette(load("gm-palette") || "lounge");
+$("mode").onclick = () => setMode(root.dataset.mode==="dark" ? "light" : "dark");
+$("palette").onchange = e => setPalette(e.target.value);
+
+/* ---------- audio ---------- */
+let ctx, master, music, crusher, noiseGain, noiseFilter, analyser, noiseBuf, timer, nextT, step = 0, out;
+function rnd(){ S.seed = (S.seed*16807) % 2147483647; return (S.seed-1)/2147483646; }
+const mtof = n => 440*Math.pow(2,(n-69)/12);
+function crushCurve(a){
+  const n=4096, c=new Float32Array(n), steps = Math.pow(2, 12 - a*10);
+  for(let i=0;i<n;i++){ const x=i/(n-1)*2-1; c[i] = a<0.01 ? x : Math.round(x*steps)/steps; }
+  return c;
+}
+function setup(){
+  ctx = new (window.AudioContext||window.webkitAudioContext)();
+  master = ctx.createGain(); master.gain.value = 1;
+  out = ctx.createGain(); out.gain.value = +$("vol").value;
+  analyser = ctx.createAnalyser(); analyser.fftSize = 2048;
+  const comp = ctx.createDynamicsCompressor();
+  master.connect(comp); comp.connect(out); out.connect(analyser); analyser.connect(ctx.destination);
+  music = ctx.createGain(); crusher = ctx.createWaveShaper();
+  const echo = ctx.createDelay(); echo.delayTime.value = .23; const fb = ctx.createGain(); fb.gain.value = .25;
+  music.connect(crusher); crusher.connect(master); crusher.connect(echo); echo.connect(fb); fb.connect(master);
+  noiseBuf = ctx.createBuffer(1, ctx.sampleRate*2, ctx.sampleRate);
+  const d = noiseBuf.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1;
+  const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+  noiseFilter = ctx.createBiquadFilter(); noiseFilter.type="bandpass"; noiseFilter.Q.value=4;
+  const dist = ctx.createWaveShaper(); const dc=new Float32Array(1024); for(let i=0;i<1024;i++){const x=i/511.5-1; dc[i]=Math.tanh(5*x);} dist.curve=dc;
+  noiseGain = ctx.createGain(); noiseGain.gain.value = 0;
+  src.connect(noiseFilter); noiseFilter.connect(dist); dist.connect(noiseGain); noiseGain.connect(master); src.start();
+  setupRecorder();
+  draw();
+}
+function env(node, t, a, d){ node.gain.setValueAtTime(0.0001,t); node.gain.exponentialRampToValueAtTime(a,t+.01); node.gain.exponentialRampToValueAtTime(0.0001,t+d); }
+function ep(f,t,d,a){
+  const c=ctx.createOscillator(), m=ctx.createOscillator(), mg=ctx.createGain(), g=ctx.createGain();
+  c.frequency.value=f; m.frequency.value=f; mg.gain.setValueAtTime(f*1.2,t); mg.gain.exponentialRampToValueAtTime(1,t+d);
+  m.connect(mg); mg.connect(c.frequency); c.connect(g); g.connect(music); env(g,t,a,d); c.start(t); m.start(t); c.stop(t+d+.05); m.stop(t+d+.05);
+}
+function sine(f,t,d,a,dest,trem){
+  const o=ctx.createOscillator(), g=ctx.createGain(); o.frequency.value=f; o.connect(g); g.connect(dest||music); env(g,t,a,d);
+  if(trem){ const l=ctx.createOscillator(), lg=ctx.createGain(); l.frequency.value=5.5; lg.gain.value=a*.3; l.connect(lg); lg.connect(g.gain); l.start(t); l.stop(t+d); }
+  o.start(t); o.stop(t+d+.05);
+}
+function hit(t,d,a,dest,freq){
+  const s=ctx.createBufferSource(); s.buffer=noiseBuf; const g=ctx.createGain(), f=ctx.createBiquadFilter();
+  f.type="highpass"; f.frequency.value=freq||6000; s.connect(f); f.connect(g); g.connect(dest||music); env(g,t,a,d);
+  s.start(t, Math.random()); s.stop(t+d+.05);
+}
+const MEL=[12,14,16,12,11,12,14,7,9,12,9,5,7,11,14,17];
+function schedule(){
+  const beat = 60/S.bpm, eighth = beat/2;
+  while(nextT < ctx.currentTime + .15){
+    const t = nextT, e = step % 8, bar = Math.floor(step/8), ch = S.chords.length ? S.chords[bar % S.chords.length] : {root:5,notes:[0,4,7,11]};
+    const root = 48 + ch.root;
+    if(e % 2 === 0){
+      if(rnd() < S.splice){ music.gain.setValueAtTime(0.0001,t); music.gain.setValueAtTime(1,t+beat*.98); hit(t,beat*.9,.9,master,200+rnd()*3000); setTimeout(()=>visCut(beat*.9), Math.max(0,(t-ctx.currentTime)*1000)); }
+      else music.gain.setValueAtTime(1,t);
+    }
+    if(e===0) setTimeout(visBar, Math.max(0,(t-ctx.currentTime)*1000));
+    if(S.bass==="bossa" && [0,3,4,7].includes(e)) sine(mtof(root-12 + ([3,7].includes(e)?7:0)), t, beat*1.2, .45);
+    if(S.bass==="walk" && e%2===0) sine(mtof(root-12 + [0,4,7,9][e/2]), t, beat*.9, .45);
+    if([1,3,5,7].includes(e)) ch.notes.forEach(n=>ep(mtof(root+12+n), t, beat*1.4, .06));
+    if(e%2===0 && rnd()<S.vibes) sine(mtof(60 + ch.root%12 + MEL[(step/2|0) % MEL.length]), t + (e%4?eighth:0), beat*1.5, .14, music, true);
+    if(S.shaker>0) hit(t, .05, (e%2?.06:.035)*S.shaker);
+    noiseGain.gain.setTargetAtTime(S.noise*.5, t, .05);
+    noiseFilter.frequency.setTargetAtTime(300 + 4000*(.5+.5*Math.sin(t*S.sweep*2)), t, .1);
+    nextT += eighth; step++;
+  }
+}
+function run(){
+  $("err").textContent = "";
+  try { new Function(...Object.keys(api), $("code").value)(...Object.values(api)); }
+  catch(x){ $("err").textContent = "⚠ " + x.message; return; }
+  if(!ctx) setup();
+  ctx.resume();
+  crusher.curve = crushCurve(S.crush);
+  visNoise();
+  if(!timer){ nextT = ctx.currentTime + .05; step = 0; timer = setInterval(schedule, 25); }
+  $("status").textContent = "playing at " + S.bpm + " bpm";
+}
+function stop(){ if(recording) toggleRec(); clearInterval(timer); timer=null; if(ctx) ctx.suspend(); $("status").textContent="stopped"; }
+$("vol").oninput = e => { if(out) out.gain.setTargetAtTime(+e.target.value, ctx.currentTime, .02); };
+
+/* ---------- recording to WAV ---------- */
+let recNode, recording = false, chunksL = [], chunksR = [], recStart = 0, recTick;
+function setupRecorder(){
+  recNode = ctx.createScriptProcessor(4096, 2, 2);
+  recNode.onaudioprocess = e => {
+    if(!recording) return;
+    chunksL.push(new Float32Array(e.inputBuffer.getChannelData(0)));
+    chunksR.push(new Float32Array(e.inputBuffer.getChannelData(1)));
+  };
+  const sink = ctx.createGain(); sink.gain.value = 0;
+  out.connect(recNode); recNode.connect(sink); sink.connect(ctx.destination);
+}
+function toggleRec(){
+  if(!recording){
+    if(!timer) run();
+    if(!ctx) return;
+    chunksL = []; chunksR = []; recording = true; recStart = performance.now();
+    $("rec").classList.add("on");
+    recTick = setInterval(()=>{ $("rec").textContent = "■ Stop recording " + fmt((performance.now()-recStart)/1000); }, 250);
+  } else {
+    recording = false; clearInterval(recTick);
+    $("rec").classList.remove("on"); $("rec").textContent = "● Record";
+    if(chunksL.length) addTake(encodeWAV(chunksL, chunksR, ctx.sampleRate));
+  }
+}
+function fmt(s){ return Math.floor(s/60) + ":" + String(Math.floor(s%60)).padStart(2,"0"); }
+function encodeWAV(L, R, sr){
+  const n = L.reduce((a,c)=>a+c.length,0), buf = new ArrayBuffer(44 + n*4), v = new DataView(buf);
+  const w = (o,s)=>{ for(let i=0;i<s.length;i++) v.setUint8(o+i, s.charCodeAt(i)); };
+  w(0,"RIFF"); v.setUint32(4, 36+n*4, true); w(8,"WAVE"); w(12,"fmt "); v.setUint32(16,16,true); v.setUint16(20,1,true);
+  v.setUint16(22,2,true); v.setUint32(24,sr,true); v.setUint32(28,sr*4,true); v.setUint16(32,4,true); v.setUint16(34,16,true);
+  w(36,"data"); v.setUint32(40,n*4,true);
+  let o = 44;
+  for(let c=0;c<L.length;c++) for(let i=0;i<L[c].length;i++){
+    v.setInt16(o, Math.max(-1,Math.min(1,L[c][i]))*0x7fff, true); v.setInt16(o+2, Math.max(-1,Math.min(1,R[c][i]))*0x7fff, true); o+=4;
+  }
+  return { blob: new Blob([buf], {type:"audio/wav"}), secs: n/sr };
+}
+let takeN = 0;
+function addTake({blob, secs}){
+  takeN++;
+  const url = URL.createObjectURL(blob), name = "generative-muzak-take-" + takeN + ".wav";
+  const li = document.createElement("li");
+  li.innerHTML = `<b>Take ${takeN}</b> <span>${fmt(secs)}</span> <audio controls src="${url}"></audio> <a href="${url}" download="${name}">Download WAV</a>`;
+  $("takes").prepend(li);
+}
+
+/* ---------- extras ---------- */
+function randomise(){
+  const roots = ["C","D","Eb","E","F","G","Ab","A","Bb"], qs = ["maj7","m7","7","9","m9","6"];
+  const pick = a => a[Math.floor(Math.random()*a.length)], r = (a,b,d=2) => (a + Math.random()*(b-a)).toFixed(d);
+  const chs = Array.from({length: 4 + 4*Math.floor(Math.random()*2)}, () => pick(roots)+pick(qs)).join(" ");
+  $("code").value = `// randomised\nbpm(${Math.round(80+Math.random()*40)})\nchords("${chs}")\nbass("${pick(["bossa","walk","bossa","off"])}")\nvibes(${r(.3,1)})\nshaker(${r(.3,1)})\nnoise(${r(0,.8)})\nsplice(${r(0,.6)})\ncrush(${r(0,.8)})\nsweep(${r(.1,2)})\nseed(${Math.floor(Math.random()*9999)})`;
+  run();
+}
+function share(){
+  const url = location.href.split("#")[0] + "#" + encodeURIComponent($("code").value);
+  const done = () => { $("share").textContent = "Link copied"; setTimeout(()=>$("share").textContent="Copy link", 1500); };
+  if(navigator.clipboard) navigator.clipboard.writeText(url).then(done, ()=>{ location.hash = encodeURIComponent($("code").value); });
+  else location.hash = encodeURIComponent($("code").value);
+}
+function draw(){
+  const cv=$("scope"), g=cv.getContext("2d"), buf=new Uint8Array(analyser.fftSize);
+  (function loop(){
+    const col = getComputedStyle(root).getPropertyValue("--acc");
+    analyser.getByteTimeDomainData(buf); g.clearRect(0,0,cv.width,cv.height); g.strokeStyle=col; g.lineWidth=3; g.beginPath();
+    for(let i=0;i<buf.length;i++){ const x=i/buf.length*cv.width, y=buf[i]/255*cv.height; i?g.lineTo(x,y):g.moveTo(x,y); } g.stroke(); requestAnimationFrame(loop); })();
+}
+
+
+/* ---------- insect visuals ---------- */
+const LOOP = k => "https://raw.githubusercontent.com/samtreesandbushes/GenerativeFilm/main/insect-loops/loops/loop-" + String(k).padStart(2,"0") + ".gif";
+let visN = 0;
+const pickLoop = () => 1 + Math.floor(Math.random()*48);
+function setVis(n){
+  visN = +n; const v = $("vis"); v.innerHTML = ""; v.className = visN ? "on n"+visN : "";
+  for(let i=0;i<visN;i++){ const im = new Image(); im.alt = "Looping photos of an invertebrate"; im.src = LOOP(pickLoop()); v.append(im); }
+  store("gm-vis", String(visN));
+}
+function visBar(){ if(!visN) return; const ims = $("vis").children; const im = ims[Math.floor(Math.random()*ims.length)]; im.src = LOOP(pickLoop()); }
+function visCut(dur){ if(!visN) return; const ims = $("vis").children; const im = ims[Math.floor(Math.random()*ims.length)]; im.classList.add("cut"); setTimeout(()=>im.classList.remove("cut"), dur*1000); }
+function visNoise(){ if(!visN) return; const n = S.noise, c = S.crush;
+  [...$("vis").children].forEach(im => im.style.filter = `contrast(${1+n*1.5}) saturate(${1-n*.7}) grayscale(${c}) brightness(${1+n*.2})`); }
+$("vismode").onchange = e => setVis(e.target.value);
+$("visfull").onclick = () => { const v=$("vis"); if(!visN){ $("vismode").value="4"; setVis(4); } (v.requestFullscreen||v.webkitRequestFullscreen).call(v); };
+$("vismode").value = load("gm-vis") || "0"; setVis($("vismode").value);
+
+/* ---------- wiring ---------- */
+const plist = $("plist");
+PRESETS.forEach(([name, desc, code]) => {
+  const d = document.createElement("div"); d.className = "p";
+  const b = document.createElement("button"); b.textContent = name; b.onclick = () => { $("code").value = code; run(); };
+  const s = document.createElement("span"); s.textContent = desc;
+  d.append(b, s); plist.append(d);
+});
+$("code").value = location.hash.length > 1 ? decodeURIComponent(location.hash.slice(1)) : PRESETS[0][2];
+$("play").onclick = run; $("stop").onclick = stop; $("rec").onclick = toggleRec; $("random").onclick = randomise; $("share").onclick = share;
+$("code").addEventListener("keydown", e=>{
+  if((e.ctrlKey||e.metaKey) && e.key==="Enter"){ e.preventDefault(); run(); }
+  if(e.key==="Tab"){ e.preventDefault(); const t=e.target, s=t.selectionStart; t.value=t.value.slice(0,s)+"  "+t.value.slice(t.selectionEnd); t.selectionStart=t.selectionEnd=s+2; }
+});
+</script>
+</body>
+</html>
