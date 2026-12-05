@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Beef Cafe Generator</title>
+<title>Generative live muzak with noise experiments</title>
 <style>
   :root { --bg:#ffffff; --ink:#151515; --dim:#666666; --acc:#c2410c; --acc-ink:#fff; --panel:#f6f6f6; --line:#e0e0e0; }
   :root[data-palette="mono"] { --bg:#f2f2f2; --ink:#111; --dim:#666; --acc:#111; --acc-ink:#fff; --panel:#fff; --line:#cfcfcf; }
@@ -103,6 +103,7 @@
   @keyframes chew { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
   @media (prefers-reduced-motion: reduce){ body.cows-moving .h1cow { animation:none; } }
   @media (max-width: 1300px){ #cows .wide { display:none; } }
+  .visopts, #vis { display:none !important; }
   dialog#exportdlg { border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); padding:0; width:min(560px, calc(100vw - 32px)); }
   dialog#exportdlg::backdrop { background:rgba(0,0,0,.45); }
   .dlg { padding:16px 18px; }
@@ -141,7 +142,7 @@
 <div id="cows" aria-hidden="true"></div>
 <main>
   <header class="top">
-    <h1>Beef Cafe Generator<svg class="h1cow" viewBox="0 0 120 80" aria-hidden="true"><use href="#cow"/></svg></h1>
+    <h1>Generative live muzak with noise experiments<svg class="h1cow" viewBox="0 0 120 80" aria-hidden="true"><use href="#cow"/></svg></h1>
     <div class="views">
       <button id="exportbtn" class="exportbtn">⬇ Export WAV / album</button>
       <span class="ver">v9 · <a href="v8.html" style="color:var(--acc)">v8</a> · <a href="v7.html" style="color:var(--acc)">v7</a> · <a href="v6.html" style="color:var(--acc)">v6</a> · <a href="v5.html" style="color:var(--acc)">v5</a> · <a href="v4.html" style="color:var(--acc)">v4</a> · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
@@ -152,7 +153,7 @@
       <button id="mode" aria-label="Toggle dark mode">◐ Dark</button>
     </div>
   </header>
-  <p class="sub">Lounge muzak versus noise, synthesised live in your browser. Edit the code and press <b>Ctrl/Cmd + Enter</b> to update it while it plays.</p>
+  <p class="sub">A side project of the <a href="https://samtreesandbushes.github.io/beef-cafe-generator/" style="color:var(--acc)">Beef Cafe Generator</a>. Lounge muzak versus noise, synthesised live in your browser. Edit the code and press <b>Ctrl/Cmd + Enter</b> to update it while it plays.</p>
 
   <div class="work">
   <div>

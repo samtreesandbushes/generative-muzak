@@ -1,8 +1,8 @@
-# Beef Cafe Generator
+# Generative Muzak
 
-Lounge muzak synthesised from scratch in code, set against generated noise, with a singer that spells words like BEEF CAFE in note names: B is sung "bee" on the note B.
+Lounge muzak synthesised from scratch in code, set against generated noise, with a singer that spells words in note names: B is sung "bee" on the note B. A side project of the [Beef Cafe Generator](https://github.com/samtreesandbushes/beef-cafe-generator).
 
-**Play it live:** [samtreesandbushes.github.io/beef-cafe-generator](https://samtreesandbushes.github.io/beef-cafe-generator/)
+**Play it live:** [samtreesandbushes.github.io/generative-muzak](https://samtreesandbushes.github.io/generative-muzak/)
 
 ## Live coding
 
@@ -41,7 +41,6 @@ The page also has:
 - **Record live**: records what you hear and gives you a WAV file to download
 - **Randomise**: writes random settings into the code
 - **Copy link**: a link that opens the page with your code
-- **Insect visuals**: 1, 4, 9 or 16 loops of invertebrates from [GenerativeFilm](https://github.com/samtreesandbushes/GenerativeFilm/tree/main/insect-loops). A loop changes every bar, splices flash and noise grinds the picture. There is a full-screen option.
 - Colour schemes (Lounge, Lounge pink, Pool, Mono) and a dark mode
 - Cows, on by default: grazing in the margins and chewing beside the title. Set them to still or off at the top of the page; they also keep still if your device asks for reduced motion.
 
