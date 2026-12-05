@@ -1,8 +1,8 @@
-# Generative Muzak
+# Beef Cafe Generator
 
-Lounge muzak synthesised from scratch in code, and set against generated noise: overlaid, spliced, swallowed and bitcrushed.
+Lounge muzak synthesised from scratch in code, set against generated noise, with a singer that spells words like BEEF CAFE in note names: B is sung "bee" on the note B.
 
-**Play it live:** [samtreesandbushes.github.io/generative-muzak](https://samtreesandbushes.github.io/generative-muzak/)
+**Play it live:** [samtreesandbushes.github.io/beef-cafe-generator](https://samtreesandbushes.github.io/beef-cafe-generator/)
 
 ## Live coding
 
