@@ -18,6 +18,7 @@ noise(0.45)        // noise layer level
 splice(0.35)       // chance each beat is cut to a noise burst
 crush(0.2)         // bitcrush the muzak
 sweep(1.5)         // speed of the noise filter sweep
+alternate(1)       // muzak and noise take turns, 1 bar each
 ```
 
 Presets, each with a short description on the page:
@@ -26,16 +27,22 @@ Presets, each with a short description on the page:
 - **muzak-noise-core**: muzak on top, with noise creeping in underneath and the odd beat cut out
 - **noise-muzak-core**: noise on top, with the muzak only surfacing in fragments
 - **overlay**: a steady wash of noise over the whole tune
-- **spliced**: beats of muzak randomly swapped for bursts of noise
+- **spliced**: muzak and noise taking turns, a bar of each
+- **spliced fast**: taking turns every half beat
+- **hello lounge**: the lounge with your voice sample dropped in
+- **stutter**: beats of muzak randomly swapped for bursts of noise
 - **wreck**: everything at once
 
 The page also has:
 
+- **Voice sample**: record two seconds from your microphone (say hello) or load a sound file; it is saved in your browser and can be downloaded, and `voice(0.2)` drops it into the track, with `vpitch()` to change its pitch
 - **Record**: records what you hear and gives you a WAV file to download
 - **Randomise**: writes random settings into the code
 - **Copy link**: a link that opens the page with your code
 - **Insect visuals**: 1, 4, 9 or 16 loops of invertebrates from [GenerativeFilm](https://github.com/samtreesandbushes/GenerativeFilm/tree/main/insect-loops). A loop changes every bar, splices flash and noise grinds the picture. There is a full-screen option.
 - Colour schemes (Lounge, Lounge pink, Pool, Mono) and a dark mode
+
+Earlier versions are kept as [`v1.html`](v1.html) and [`v2.html`](v2.html).
 
 ## Example mixes
 
