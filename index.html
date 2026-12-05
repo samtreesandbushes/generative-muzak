@@ -91,6 +91,18 @@
   .visopts { display:flex; gap:10px; align-items:center; font-size:13px; color:var(--dim); flex-wrap:wrap; }
   .visopts select, .visopts button { font-size:13px; padding:3px 8px; border-radius:4px; border:1px solid var(--line); background:var(--panel); color:var(--ink); cursor:pointer; }
   .exportbtn { background:var(--acc) !important; border-color:var(--acc) !important; color:var(--acc-ink) !important; font-weight:700; padding:5px 12px !important; }
+  #cows { position:fixed; inset:0; pointer-events:none; z-index:0; overflow:hidden; }
+  #cows svg { position:absolute; width:var(--w); height:auto; left:var(--x); top:var(--y); transform:scaleX(var(--f,1)); }
+  body.cows-moving #cows svg { animation: graze var(--d,7s) ease-in-out infinite alternate; }
+  @keyframes graze { from { transform: scaleX(var(--f,1)) translateX(0) rotate(-2deg); } to { transform: scaleX(var(--f,1)) translateX(var(--dx,24px)) rotate(2deg); } }
+  @media (prefers-reduced-motion: reduce){ body.cows-moving #cows svg { animation:none; } }
+  body.cows-off #cows, body.cows-off .h1cow { display:none; }
+  main { position:relative; z-index:1; }
+  .h1cow { width:64px; height:auto; vertical-align:-6px; margin-left:10px; }
+  body.cows-moving .h1cow { animation: chew 1.6s ease-in-out infinite alternate; }
+  @keyframes chew { from { transform: rotate(-3deg); } to { transform: rotate(3deg); } }
+  @media (prefers-reduced-motion: reduce){ body.cows-moving .h1cow { animation:none; } }
+  @media (max-width: 1300px){ #cows .wide { display:none; } }
   dialog#exportdlg { border:1px solid var(--line); border-radius:8px; background:var(--bg); color:var(--ink); padding:0; width:min(560px, calc(100vw - 32px)); }
   dialog#exportdlg::backdrop { background:rgba(0,0,0,.45); }
   .dlg { padding:16px 18px; }
@@ -106,15 +118,37 @@
 </style>
 </head>
 <body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="cow" viewBox="0 0 120 80">
+    <g stroke="#1d1b18" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">
+      <rect x="30" y="52" width="7" height="22" rx="3" fill="#fff"/><rect x="44" y="54" width="7" height="20" rx="3" fill="#fff"/>
+      <rect x="70" y="54" width="7" height="20" rx="3" fill="#fff"/><rect x="83" y="52" width="7" height="22" rx="3" fill="#fff"/>
+      <path d="M98 34 q12 4 10 22" fill="none"/><path d="M108 56 l-3 6 l6 0 z" fill="#1d1b18"/>
+      <ellipse cx="62" cy="40" rx="38" ry="20" fill="#fff"/>
+      <path d="M44 24 q10 -2 14 8 q-4 12 -16 8 q-6 -8 2 -16z" fill="#1d1b18" stroke="none"/>
+      <path d="M74 30 q12 -6 16 6 q0 12 -12 10 q-10 -4 -4 -16z" fill="#1d1b18" stroke="none"/>
+      <path d="M58 50 q6 -4 10 2 q-2 6 -8 4z" fill="#1d1b18" stroke="none"/>
+      <path d="M66 58 q4 6 0 8 q-6 0 -4 -8z" fill="#f4a6b8"/>
+      <path d="M14 16 l-6 -8" /><path d="M30 14 l6 -8" />
+      <ellipse cx="22" cy="30" rx="16" ry="15" fill="#fff"/>
+      <path d="M8 22 q-8 -2 -8 4 q4 4 10 2" fill="#fff"/><path d="M36 22 q8 -2 8 4 q-4 4 -10 2" fill="#fff"/>
+      <path d="M14 20 q6 -6 12 0 q-6 4 -12 0z" fill="#1d1b18" stroke="none"/>
+      <circle cx="16" cy="28" r="2.2" fill="#1d1b18" stroke="none"/><circle cx="28" cy="28" r="2.2" fill="#1d1b18" stroke="none"/>
+      <ellipse cx="22" cy="40" rx="11" ry="7" fill="#f4a6b8"/>
+      <circle cx="18" cy="40" r="1.6" fill="#1d1b18" stroke="none"/><circle cx="26" cy="40" r="1.6" fill="#1d1b18" stroke="none"/>
+    </g>
+  </symbol></defs></svg>
+<div id="cows" aria-hidden="true"></div>
 <main>
   <header class="top">
-    <h1>Beef Cafe Generator</h1>
+    <h1>Beef Cafe Generator<svg class="h1cow" viewBox="0 0 120 80" aria-hidden="true"><use href="#cow"/></svg></h1>
     <div class="views">
       <button id="exportbtn" class="exportbtn">⬇ Export WAV / album</button>
-      <span class="ver">v8 · <a href="v7.html" style="color:var(--acc)">v7</a> · <a href="v6.html" style="color:var(--acc)">v6</a> · <a href="v5.html" style="color:var(--acc)">v5</a> · <a href="v4.html" style="color:var(--acc)">v4</a> · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
+      <span class="ver">v9 · <a href="v8.html" style="color:var(--acc)">v8</a> · <a href="v7.html" style="color:var(--acc)">v7</a> · <a href="v6.html" style="color:var(--acc)">v6</a> · <a href="v5.html" style="color:var(--acc)">v5</a> · <a href="v4.html" style="color:var(--acc)">v4</a> · <a href="v3.html" style="color:var(--acc)">v3</a> · <a href="v2.html" style="color:var(--acc)">v2</a> · <a href="v1.html" style="color:var(--acc)">v1</a></span>
       <label>Colour <select id="palette">
         <option value="lounge">Lounge</option><option value="lounge-pink">Lounge pink</option>
         <option value="pool">Pool</option><option value="mono">Mono</option></select></label>
+      <label>Cows <select id="cowmode"><option value="moving">moving</option><option value="still">still</option><option value="off">off</option></select></label>
       <button id="mode" aria-label="Toggle dark mode">◐ Dark</button>
     </div>
   </header>
@@ -949,6 +983,22 @@ function syncControls(){
     else c.el.value = v;
   }
 }
+
+
+/* ---------- cows (decorative, optional) ---------- */
+(function cows(){
+  const herd = [ // x, y, width, flip, duration, drift, wide-only
+    ["1.5%","18%","88px",1,"8s","18px",1], ["3%","52%","120px",-1,"11s","26px",1], ["1%","82%","70px",1,"6s","14px",1],
+    ["88%","26%","104px",-1,"9s","-22px",1], ["90%","60%","78px",1,"7s","16px",1], ["86%","86%","130px",-1,"12s","-28px",1]
+  ];
+  const box = $("cows");
+  herd.forEach(([x,y,w,f,d,dx,wide]) => { const s = document.createElementNS("http://www.w3.org/2000/svg","svg"); s.setAttribute("viewBox","0 0 120 80");
+    if(wide) s.classList.add("wide");
+    s.style.cssText = `--x:${x};--y:${y};--w:${w};--f:${f};--d:${d};--dx:${dx}`; s.innerHTML = '<use href="#cow"/>'; box.append(s); });
+  const set = m => { document.body.classList.remove("cows-moving","cows-still","cows-off"); document.body.classList.add("cows-" + m); $("cowmode").value = m; store("gm-cows", m); };
+  set(load("gm-cows") || "moving");
+  $("cowmode").onchange = e => set(e.target.value);
+})();
 
 /* ---------- wiring ---------- */
 const plist = $("plist");

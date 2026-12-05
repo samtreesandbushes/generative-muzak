@@ -43,8 +43,9 @@ The page also has:
 - **Copy link**: a link that opens the page with your code
 - **Insect visuals**: 1, 4, 9 or 16 loops of invertebrates from [GenerativeFilm](https://github.com/samtreesandbushes/GenerativeFilm/tree/main/insect-loops). A loop changes every bar, splices flash and noise grinds the picture. There is a full-screen option.
 - Colour schemes (Lounge, Lounge pink, Pool, Mono) and a dark mode
+- Cows, on by default: grazing in the margins and chewing beside the title. Set them to still or off at the top of the page; they also keep still if your device asks for reduced motion.
 
-A **mood** menu (Lounge classic, Hotel lobby, Lift music, Sunset bossa, Rainy café, Sad lounge, Spooky, Floaty, Bright and simple, Space lounge, The long tour) sets the chords without needing any music theory. The controls are grouped into the muzak, the noise, mixing the two, the singer and your voice sample. The muzak and the noise each have an On/Off switch (`muzak(0)`, `noiseon(0)`), so you can play either one on its own, with or without voices. Every function also has a visible control (slider or menu) beside the code; moving one rewrites its line of code. Earlier versions are kept as [`v1.html`](v1.html) to [`v7.html`](v7.html).
+A **mood** menu (Lounge classic, Hotel lobby, Lift music, Sunset bossa, Rainy café, Sad lounge, Spooky, Floaty, Bright and simple, Space lounge, The long tour) sets the chords without needing any music theory. The controls are grouped into the muzak, the noise, mixing the two, the singer and your voice sample. The muzak and the noise each have an On/Off switch (`muzak(0)`, `noiseon(0)`), so you can play either one on its own, with or without voices. Every function also has a visible control (slider or menu) beside the code; moving one rewrites its line of code. Earlier versions are kept as [`v1.html`](v1.html) to [`v8.html`](v8.html).
 
 ## Example mixes
 
